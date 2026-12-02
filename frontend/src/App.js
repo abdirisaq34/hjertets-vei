@@ -1,57 +1,39 @@
 import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { HashRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { NotFound } from "./components/Cards";
+import Home from "./pages/Home";
+import Program from "./pages/Program";
+import Modules from "./pages/Modules";
+import ModulePage from "./pages/ModulePage";
+import LessonPage from "./pages/LessonPage";
+import QuizPage from "./pages/QuizPage";
+import Resources from "./pages/Resources";
+import About from "./pages/About";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
-  );
+function ScrollTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
 }
 
-export default App;
+export default function App() {
+  return (
+    <HashRouter>
+      <ScrollTop />
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/studieprogram" element={<Program />} />
+          <Route path="/moduler" element={<Modules />} />
+          <Route path="/moduler/:slug" element={<ModulePage />} />
+          <Route path="/moduler/:slug/kunnskapstest" element={<QuizPage />} />
+          <Route path="/moduler/:slug/:part" element={<LessonPage />} />
+          <Route path="/ressursbank" element={<Resources />} />
+          <Route path="/om" element={<About />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Layout>
+    </HashRouter>
+  );
+}
