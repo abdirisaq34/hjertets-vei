@@ -11,9 +11,9 @@ export default function About() {
         <div className="tone h-56 sm:h-72"><img src={IMG.about} alt="Moské i silhuett mot kveldshimmelen" /></div>
         <div className="p-6 sm:p-12 prose-ha">
           <p className="eyebrow">Om akademiet</p>
-          <h1 className="font-display text-5xl text-em leading-tight">Hjerteakademiet</h1>
+          <h1 className="font-display text-5xl text-em leading-tight">Dawah Teamets Hjerteakademi</h1>
           <p className="font-display italic text-2xl text-rich mb-6">Tazkiyah al-Nafs – Renselsen av hjertet og sjelen</p>
-          <p>Hjerteakademiet er et digitalt undervisningstilbud tilknyttet Halden Moské. Formålet er å gi en grundig og tilgjengelig forståelse av hjertet i islam, renselsen av sjelen, de tre tilstandene til nafs og ti hjertesykdommer – med deres årsaker, kjennetegn, konsekvenser og behandlingsmetoder.</p>
+          <p>Dawah Teamets Hjerteakademi er et digitalt undervisningstilbud fra Dawah Teamet. Formålet er å gi en grundig og tilgjengelig forståelse av hjertet i islam, renselsen av sjelen, de tre tilstandene til nafs og ti hjertesykdommer – med deres årsaker, kjennetegn, konsekvenser og behandlingsmetoder.</p>
           <h3>Hvorfor hjertet?</h3>
           <p>Islam forener det indre og det ytre. Bønn, faste og gode handlinger er sentrale, men deres verdi henger sammen med hjertet de springer ut fra. Koranen beskriver det sunne hjertet som det eneste som gagner på Dommens dag, og Profeten ﷺ lærte at hjertets tilstand preger hele mennesket.</p>
           <QuranBlock k="q26_88_89" />
@@ -26,7 +26,7 @@ export default function About() {
           <p>Undervisningen bygger på Koranen og autentiske hadither, og henter struktur og innsikt fra den klassiske tradisjonen etter Imam Ibn Qudamah al-Maqdisi (d. 620 H), særlig verket Mukhtasar Minhaj al-Qasidin, som selv er en forkortelse av Ibn al-Jawzis bearbeiding av al-Ghazalis Ihya' 'Ulum ad-Din. Fire engelske bokutgaver utgjør akademiets bibliotek.</p>
           <p>Tekstene er originale norske undervisningstekster. Vi skiller mellom kildetekster (Koranen og hadith), klassiske perspektiver og moderne pedagogiske eksempler. Akademiet dikter ikke opp sitater, sidetall eller autentisitetsgrader; der noe bør kontrolleres nærmere, er det markert.</p>
           <h3>Viktig å vite</h3>
-          <p>Hjerteakademiet er en undervisningsressurs og erstatter ikke kvalifisert islamsk veiledning. Innholdet har ikke mottatt formell godkjenning fra lærde og bør gjennomgå faglig kontroll før offisiell publisering. Spørsmål om personlige forhold bør tas opp med imamen eller en annen kunnskapsrik og tillitsfull person.</p>
+          <p>Hjerteakademiet er en undervisningsressurs og erstatter ikke kvalifisert islamsk veiledning. Innholdet har ikke mottatt formell godkjenning fra lærde og bør gjennomgå faglig kontroll før offisiell publisering. Spørsmål om personlige forhold bør tas opp med en imam eller en annen kunnskapsrik og tillitsfull person.</p>
           <Divider className="my-8" />
           <div className="flex flex-wrap gap-3 not-prose">
             <Link to="/studieprogram" className="btn btn-em" data-testid="about-program-link">Se studieprogrammet <ArrowRight size={18} /></Link>

@@ -1,8 +1,8 @@
 export const Emblem = ({ className = "w-12 h-12" }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-    <path d="M18 40C18 28 30 24 32 15C34 24 46 28 46 40Z" />
-    <circle cx="32" cy="11" r="2" />
-    <path d="M10 52V24L12 17L14 24V52M50 52V24L52 17L54 24V52M18 40V52M46 40V52M6 52H58M27 52V46A5 5 0 0 1 37 46V52M10 30H14M50 30H54" />
+    <path d="M32 54C20 45 8 36 8 23C8 15 14 9 21 9C26 9 30 12 32 16C34 12 38 9 43 9C50 9 56 15 56 23C56 36 44 45 32 54Z" />
+    <path d="M32 46C24 40 16 33 16 24C16 19 19 16 23 16C27 16 30 19 32 23C34 19 37 16 41 16C45 16 48 19 48 24C48 33 40 40 32 46Z" strokeOpacity=".6" />
+    <path d="M32 4V9M28 6H36" />
   </svg>
 );
 

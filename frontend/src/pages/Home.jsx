@@ -23,9 +23,9 @@ function Hero() {
       <div className="absolute inset-0 bg-gradient-to-t from-forest via-transparent to-transparent" />
       <div className="relative max-w-[1500px] mx-auto px-5 lg:px-8 py-16 sm:py-24 grid lg:grid-cols-[1.1fr_.9fr] gap-10 items-center">
         <div className="max-w-2xl">
-          <p className="eyebrow reveal">Hjerteakademiet · Halden Moské</p>
+          <p className="eyebrow reveal">Tazkiyah al-Nafs – Renselsen av hjertet og sjelen</p>
           <h1 className="font-display text-ivory text-5xl sm:text-6xl lg:text-7xl font-semibold mt-4 leading-[1.02] reveal text-shadow" style={{ animationDelay: ".1s" }}>
-            <span className="block text-champ tracking-[.08em] text-3xl sm:text-4xl mb-2">HJERTEAKADEMIET</span>
+            <span className="block text-champ tracking-[.08em] text-3xl sm:text-4xl mb-2">DAWAH TEAMETS HJERTEAKADEMI</span>
             <span className="italic">Tazkiyah al-Nafs</span>
           </h1>
           <p className="font-display italic text-2xl text-champ mt-4 reveal" style={{ animationDelay: ".2s" }}>En kunnskapsreise mot et renere hjerte.</p>

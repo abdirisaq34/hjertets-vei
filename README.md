@@ -1,6 +1,6 @@
 # Hjerteakademiet – Tazkiyah al-Nafs
 
-Et digitalt undervisningstilbud tilknyttet Halden Moské. Ren frontend (React), uten backend, database eller innlogging.
+Et digitalt undervisningstilbud fra Dawah Teamet. Ren frontend (React), uten backend, database eller innlogging.
 
 ## Struktur
 - `frontend/src/data/` – alt undervisningsinnhold (moduler, leksjoner, quizer, koranvers, hadither, bøker, bilder)
