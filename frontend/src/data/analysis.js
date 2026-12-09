@@ -114,37 +114,251 @@ const Q = {
 export const QUESTIONS = [0, 1, 2, 3, 4].flatMap((i) => CATS.map((c, k) => ({ id: `${c}-${i + 1}`, cat: c, sub: Q[c][i][0], t: Q[c][i][1], o: (i * 3 + k) % 10 })))
   .sort((a, b) => a.o - b.o || a.id.localeCompare(b.id));
 
-export const LEVELS = [[1.8, "Lite selvrapportert utfordring", "#2f7a5a"], [2.6, "Noe selvrapportert utfordring", "#8fa04a"], [3.4, "Moderat selvrapportert utfordring", "#C9A45C"], [4.2, "Betydelig selvrapportert utfordring", "#c98a4a"], [5.01, "Høy selvrapportert utfordring", "#a8553f"]];
+// [øvre grense, navn, søylefarge, tekstfarge]
+export const LEVELS = [[1.8, "Lite selvrapportert utfordring", "#2f7a5a", "#24654a"], [2.6, "Noe selvrapportert utfordring", "#7d9a3c", "#55702a"], [3.4, "Moderat selvrapportert utfordring", "#d29a2e", "#9a6a12"], [4.2, "Betydelig selvrapportert utfordring", "#c4602f", "#a4481c"], [5.01, "Høy selvrapportert utfordring", "#a8322a", "#962a22"]];
 export const levelOf = (m) => LEVELS.find(([max]) => m < max);
 
-export function analyze(answers) {
-  const results = CATS.map((cat) => {
-    const qs = QUESTIONS.filter((q) => q.cat === cat);
-    const vals = qs.map((q) => answers[q.id]).filter((v) => v >= 1 && v <= 5);
-    const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    const subs = [...new Set(qs.filter((q) => answers[q.id] >= 4).map((q) => q.sub))];
-    return { cat, n: vals.length, mean, ok: vals.length >= 4, level: mean ? levelOf(mean) : null, subs, high: qs.filter((q) => answers[q.id] >= 4) };
-  });
-  const priorities = results.filter((r) => r.ok && r.mean >= 2.6).sort((a, b) => b.mean - a.mean || b.subs.length - a.subs.length).slice(0, 3);
-  const strong = results.filter((r) => r.ok && r.mean < 1.8);
-  const answered = Object.values(answers).filter((v) => v >= 1 && v <= 5).length;
-  return { version: VERSION, date: new Date().toISOString(), answered, results, priorities: priorities.map((p) => p.cat), strong: strong.map((s) => s.cat) };
+export const levelIndex = (m) => LEVELS.findIndex(([max]) => m < max);
+export const TOTAL = QUESTIONS.length;
+export const ELEVATED = 2.6; // fra «Moderat» og oppover regnes et område som prioritert
+
+// Hva hvert nivå kan bety – formulert som mulige tendenser, aldri som diagnose.
+export const LEVEL_TEXT = [
+  "Svarene dine tyder på at dette sjelden oppleves som en utfordring for deg nå. Takk Allah for det, og vær likevel årvåken: hjertesykdommer kan vokse stille.",
+  "Svarene dine tyder på at dette kan dukke opp i enkelte situasjoner. Det er menneskelig, og det kan være nyttig å legge merke til når det skjer.",
+  "Svarene dine tyder på at dette viser seg i flere situasjoner. Det kan være et godt område å arbeide bevisst med over tid.",
+  "Svarene dine tyder på at dette ofte preger tanker eller handlinger. Det kan være et naturlig sted å begynne arbeidet med hjertet.",
+  "Svarene dine tyder på at dette svært ofte preger hverdagen din. Ta det som en invitasjon til forbedring med håp – ikke som en dom over deg eller din tro.",
+];
+
+// Grupper av hjertesykdommer med felles rot (brukes til å beskrive sammenhenger i svarmønsteret).
+const GROUPS = [
+  { id: "blikk", cats: ["riya", "sumah", "jah", "ujb"], t: "Menneskers blikk og anerkjennelse", d: "Flere av områdene der du rapporterer utfordringer, handler om hvordan du blir sett av andre. Riya, sum'ah, kjærlighet til status og selvbeundring har ofte en felles rot: at hjertet søker sin verdi hos mennesker i stedet for hos Allah. Arbeid med ikhlas – oppriktig intensjon – kan derfor virke på flere områder samtidig." },
+  { id: "andre", cats: ["kibr", "hasad", "hiqd", "dhann"], t: "Forholdet til andre mennesker", d: "Flere av områdene du rapporterer utfordringer i, handler om hvordan du ser på og møter andre: arroganse, misunnelse, nag og negative antakelser. Disse forsterker ofte hverandre. En felles inngang er å øve på å se andre med barmhjertighet, og på å ønske for andre det du ønsker for deg selv." },
+  { id: "dunya", cats: ["bukhl", "ghaflah", "jah"], t: "Tilknytning til det dennesidige", d: "Svarene dine peker mot en mulig felles tendens: at hjertet holdes fast av det dennesidige – penger, tid, status eller distraksjoner – på bekostning av bevisstheten om Allah og det hinsidige. Påminnelse om døden og regelmessig dhikr er klassiske midler som berører alle disse områdene." },
+];
+
+// Mønstre på tvers av undertemaer.
+const SUB_PATTERNS = [
+  { subs: ["hasad.sammenligning", "sumah.digitalt", "ghaflah.skjerm"], t: "Den digitale hverdagen", d: "Flere av svarene dine knytter utfordringene til skjerm og sosiale medier – sammenligning, deling eller tid som forsvinner. Det kan være verdt å se på den digitale hverdagen som ett samlet arbeidsområde, for eksempel med faste skjermfrie perioder og en gjennomgang av hva du følger." },
+  { subs: ["kibr.kritikk", "kibr.feil", "ujb.feil"], t: "Å se og innrømme egne feil", d: "Flere svar tyder på at det kan være krevende å ta imot kritikk eller innrømme feil. Både kibr og ujb kan gjøre det vanskelig å se egne svakheter. En mild, ukentlig selvransakelse (muhasabah) og øvelse i å si «du har rett» kan hjelpe på begge områder." },
+  { subs: ["hiqd.gammelt", "hiqd.sinne", "dhann.tolkning"], t: "Gamle sår og negative tolkninger", d: "Svarene dine tyder på at tidligere konflikter og uløst sinne kan farge hvordan du tolker andre i dag. Nag og negative antakelser henger ofte sammen: det ene gir næring til det andre. Å søke forsoning der det er trygt, og å lete etter gode forklaringer på andres handlinger, kan bryte sirkelen." },
+  { subs: ["riya.ros", "sumah.aere", "jah.aktelse"], t: "Behov for å bli lagt merke til", d: "Flere svar handler om skuffelse når innsatsen din ikke blir sett eller nevnt. Dette behovet er menneskelig, men kan over tid svekke oppriktigheten. Skjulte gode gjerninger og bevisst å gi æren til andre er konkrete motvekter." },
+  { subs: ["bukhl.frykt", "bukhl.penger", "hasad.suksess"], t: "Frykt for å ha for lite", d: "Svarene dine kan tyde på en underliggende uro for ikke å ha nok – enten penger eller suksess sammenlignet med andre. Tillit til Allahs forsørgelse (tawakkul) og takknemlighet for det man har, er felles kurer for denne uroen." },
+];
+
+export const UNSURE = "u"; // «Usikker / ikke relevant» – teller som besvart, men inngår ikke i beregningen
+export const ANSWER_LABEL = (v) => (v === UNSURE ? "Usikker / ikke relevant" : SCALE[v - 1]);
+export const fmtMean = (m) => (m == null ? "–" : m.toFixed(1).replace(".", ","));
+const isNum = (v) => v >= 1 && v <= 5;
+
+function linkWhy(a, b) {
+  const ma = getModule(a), mb = getModule(b);
+  const l = ma.links.find((x) => x.to === b) || mb.links.find((x) => x.to === a);
+  return l ? l.why : null;
 }
 
+export function countAnswered(answers) {
+  return QUESTIONS.filter((q) => answers[q.id] === UNSURE || isNum(answers[q.id])).length;
+}
+
+export function analyze(answers, date = new Date().toISOString()) {
+  const results = CATS.map((cat) => {
+    const qs = QUESTIONS.filter((q) => q.cat === cat);
+    const vals = qs.map((q) => answers[q.id]).filter(isNum);
+    const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    const high = qs.filter((q) => isNum(answers[q.id]) && answers[q.id] >= 4);
+    const unsure = qs.filter((q) => answers[q.id] === UNSURE).length;
+    const subs = [...new Set(high.map((q) => q.sub))];
+    const ok = vals.length >= 3; // minst tre av fem utsagn må være besvart på skalaen
+    const li = ok ? levelIndex(mean) : -1;
+    return { cat, n: vals.length, unsure, mean, li, ok, level: ok ? levelOf(mean) : null, subs, high };
+  });
+  const byMean = (a, b) => b.mean - a.mean || b.high.length - a.high.length || CATS.indexOf(a.cat) - CATS.indexOf(b.cat);
+  const elevated = results.filter((r) => r.ok && r.mean >= ELEVATED).sort(byMean);
+  // Uten forhøyede områder lager vi en plan for vedlikehold og styrking ut fra området med høyest gjennomsnitt.
+  const maintenance = elevated.length === 0;
+  const priorities = (maintenance ? results.filter((r) => r.ok).sort(byMean).slice(0, 1) : elevated.slice(0, 3)).map((r) => r.cat);
+  const strong = results.filter((r) => r.ok && r.mean < 1.8).map((r) => r.cat);
+  const answered = countAnswered(answers);
+  const values = QUESTIONS.map((q) => answers[q.id]).filter(isNum);
+  const uniform = values.length >= 40 && new Set(values).size === 1;
+  return { version: VERSION, date, answers, answered, results, priorities, maintenance, strong, uniform, elevated: elevated.map((r) => r.cat) };
+}
+
+// Sammenhenger mellom svarmønstre – kun basert på brukerens faktiske svar.
+export function patterns(an) {
+  const out = [];
+  const el = an.elevated;
+  const highSubs = new Set(an.results.flatMap((r) => r.subs));
+  GROUPS.forEach((g) => {
+    const hit = g.cats.filter((c) => el.includes(c));
+    if (hit.length >= 2) out.push({ kind: "group", t: g.t, d: g.d, cats: hit });
+  });
+  for (let i = 0; i < el.length; i++) for (let j = i + 1; j < el.length; j++) {
+    const why = linkWhy(el[i], el[j]);
+    if (why && out.filter((p) => p.kind === "link").length < 4) out.push({ kind: "link", t: `${getModule(el[i]).name} og ${getModule(el[j]).name}`, d: why, cats: [el[i], el[j]] });
+  }
+  SUB_PATTERNS.forEach((p) => {
+    const hit = p.subs.filter((s) => highSubs.has(s));
+    if (hit.length >= 2) out.push({ kind: "sub", t: p.t, d: p.d, cats: [...new Set(hit.map((s) => s.split(".")[0]))], subs: hit });
+  });
+  if (el.length === 1) out.push({ kind: "single", t: "Ett tydelig område", d: `Svarene dine peker særlig mot ${getModule(el[0]).name}, mens de andre områdene ligger lavere. Det gir et klart utgangspunkt: Å arbeide grundig med ett område om gangen er ofte mer virkningsfullt enn å forsøke alt samtidig.`, cats: el });
+  if (el.length >= 6) out.push({ kind: "broad", t: "Mange områder samtidig", d: "Svarene dine viser utfordringer på mange områder samtidig. Det kan skyldes en krevende periode, høy selvkritikk eller at du har vært svært ærlig med deg selv – alt dette er forståelig. Begynn med de prioriterte områdene og la resten vente. Små, faste steg er bedre enn store planer som blir for tunge.", cats: [] });
+  if (an.maintenance) out.push({ kind: "calm", t: "Ingen områder skiller seg tydelig ut", d: "Ingen av de ti områdene ligger på moderat nivå eller høyere i dine svar. Det kan bety at du er kommet langt, men det kan også være vanskelig å se seg selv tydelig. Bruk planen som vedlikehold, og vurder å ta analysen på nytt om noen måneder.", cats: [] });
+  return out;
+}
+
+// Personlige refleksjonsspørsmål knyttet til de konkrete utsagnene brukeren svarte høyest på.
+export function reflections(an) {
+  const out = [];
+  an.priorities.forEach((cat) => {
+    const r = an.results.find((x) => x.cat === cat), m = getModule(cat);
+    const prompts = ["Tenk på en konkret situasjon der dette skjedde. Hva følte du i øyeblikket, og hva var det du egentlig ønsket deg?", "Hva tror du ligger under dette mønsteret – og hvordan ville du ønsket å reagere neste gang?"];
+    [...r.high].sort((a, b) => (an.answers[b.id] || 0) - (an.answers[a.id] || 0)).slice(0, 2).forEach((q, i) => out.push({ cat, quote: q.t, v: an.answers[q.id], prompt: prompts[i] }));
+    m.selfQ.slice(0, r.high.length ? 2 : 3).forEach((q) => out.push({ cat, prompt: q }));
+  });
+  out.push({ cat: null, prompt: "Hvilket av funnene i denne rapporten kjenner du deg mest igjen i – og hvilket overrasket deg?" });
+  out.push({ cat: null, prompt: "Hva er ett lite steg du kan ta allerede i dag, og hvem kan støtte deg i det?" });
+  return out;
+}
+
+// Praktiske anbefalinger fra undertemaene brukeren svarte høyt på, supplert med modulens kurer.
+export function recommendations(an) {
+  const out = [];
+  an.priorities.forEach((cat) => {
+    const r = an.results.find((x) => x.cat === cat), m = getModule(cat);
+    r.subs.forEach((s) => out.push({ cat, t: SUBS[s][0], d: SUBS[s][1], to: `/moduler/${cat}/${SUBS[s][2]}` }));
+    if (r.subs.length < 2) m.cures.slice(0, 2 - r.subs.length).forEach((c, i) => out.push({ cat, t: `Kur ${i + 1}: ${c.t}`, d: c.ex[0], to: `/moduler/${cat}/kur-${i + 1}` }));
+  });
+  an.results.filter((r) => !an.priorities.includes(r.cat)).flatMap((r) => r.subs.map((s) => ({ r, s }))).slice(0, 4)
+    .forEach(({ r, s }) => out.push({ cat: r.cat, t: SUBS[s][0], d: SUBS[s][1], to: `/moduler/${r.cat}/${SUBS[s][2]}`, minor: true }));
+  return out;
+}
+
+// Anbefalte undervisningsdeler: prioriterte moduler med målrettede deler.
+export function recommendedModules(an) {
+  return an.priorities.map((cat) => {
+    const r = an.results.find((x) => x.cat === cat), m = getModule(cat);
+    const partSlugs = [...new Set(["introduksjon", ...r.subs.map((s) => SUBS[s][2]), "selvrefleksjon"])];
+    const parts = partSlugs.map((p) => m.parts.find((x) => x.slug === p)).filter(Boolean).map((p) => ({ title: p.title, to: `/moduler/${cat}/${p.slug}` }));
+    return { cat, parts };
+  });
+}
+
+const stripWeek = (t) => t.replace(/^(Uke|Dag) [\d–-]+( og \d+)?:\s*/, "");
 const T = (id, text, to) => ({ id, text, to });
+
+// Personlig 30-dagers slagplan: ukemål, daglige handlinger, lesning og refleksjon.
 export function buildPlan(an) {
   const [p, ...sec] = an.priorities;
   if (!p) return null;
   const m = getModule(p), r = an.results.find((x) => x.cat === p);
   const base = `/moduler/${p}`;
-  const subTips = r.subs.map((s, i) => T(`s${i}`, `${SUBS[s][0]}: ${SUBS[s][1]}`, `${base}/${SUBS[s][2]}`));
-  const weeks = [
-    { t: "Uke 1 – Kunnskap og bevissthet", goal: `Forstå ${m.name} – ${m.short.toLowerCase()} – og dens kjennetegn og røtter.`, tasks: [T("w1a", `Les «Introduksjon og definisjon» i modulen om ${m.name}.`, `${base}/introduksjon`), T("w1b", "Les «Tegn og kjennetegn» og «Årsaker og røtter».", `${base}/kjennetegn`), T("w1c", `Reflekter: ${m.selfQ[0]}`, `${base}/selvrefleksjon`), T("w1d", `Reflekter: ${m.selfQ[1]}`, `${base}/selvrefleksjon`)] },
-    { t: "Uke 2 – Arbeid med underliggende årsaker", goal: `Arbeid med kur 1: ${m.cures[0].t}.`, tasks: [T("w2a", `Les «Kur 1 – ${m.cures[0].t}».`, `${base}/kur-1`), ...m.cures[0].ex.map((e, i) => T(`w2e${i}`, e)), ...subTips.slice(0, 2)] },
-    { t: "Uke 3 – Utvikling av gode egenskaper", goal: `Praktiser kur 2 og 3: ${m.cures[1].t} og ${m.cures[2].t}.`, tasks: [T("w3a", `Les «Kur 2 – ${m.cures[1].t}».`, `${base}/kur-2`), ...m.cures[1].ex.slice(0, 2).map((e, i) => T(`w3e${i}`, e)), T("w3b", `Les «Kur 3 – ${m.cures[2].t}».`, `${base}/kur-3`), T("w3c", m.cures[2].ex[0]), ...subTips.slice(2)] },
-    { t: "Uke 4 – Vedlikehold og videre utvikling", goal: "Oppsummer erfaringer og viderefør gode vaner.", tasks: [T("w4a", "Les «Oppsummering og refleksjon».", `${base}/oppsummering`), T("w4b", "Ta modulens kunnskapstest.", `${base}/kunnskapstest`), T("w4c", "Les «Sammenheng med andre hjertesykdommer».", `${base}/sammenhenger`), ...m.plan.slice(2, 4).map((e, i) => T(`w4p${i}`, e))] },
-    { t: "Dag 29 og 30 – Oppsummering og veien videre", goal: "Velg realistiske vaner å videreføre og lag en enkel plan for neste måned.", tasks: [...m.sumQ.map((q, i) => T(`d${i}`, `Reflekter: ${q}`)), T("dn", "Skriv ned to vaner du vil videreføre neste måned.")] },
+  const read = (slug) => { const part = m.parts.find((x) => x.slug === slug); return part ? { label: part.title, to: `${base}/${slug}` } : null; };
+  const tips = r.subs.map((s) => SUBS[s][1]);
+  const ex = m.cures.map((c) => c.ex);
+  const plan = m.plan.map(stripWeek);
+  const selfQ = m.selfQ, sumQ = m.sumQ;
+  const pick = (arr, i) => arr[i % arr.length];
+  const D = (n, title, rd, action, reflect, extra) => ({ id: `d${n}`, n, title, read: rd, action, reflect, ...extra });
+
+  const days = [
+    D(1, "Intensjon og utgangspunkt", read("introduksjon"), `Skriv ned hvorfor du ønsker å arbeide med ${m.name} de neste 30 dagene, og be om Allahs hjelp.`, pick(selfQ, 0)),
+    D(2, "Hva sier Koranen og Sunnah?", read("koran-og-hadith"), "Velg ett vers eller én hadith fra dagens lesning og les det morgen og kveld.", "Hvilket av tekstene berørte deg mest – og hvorfor?"),
+    D(3, "Røttene", read("arsaker"), tips[0] || plan[0], pick(selfQ, 1)),
+    D(4, "Kjennetegn i hverdagen", read("kjennetegn"), "Legg merke til – uten å dømme deg selv – én situasjon i dag der kjennetegnene kan vise seg.", pick(selfQ, 2)),
+    D(5, "Ærlig selvrefleksjon", read("selvrefleksjon"), plan[0], pick(selfQ, 3)),
+    D(6, "Konsekvenser", read("konsekvenser"), "Gjør én god gjerning i dag med en bevisst fornyet intensjon.", "Hva står på spill for meg hvis jeg ikke tar tak i dette?"),
+    D(7, "Ukesoppsummering", null, "Sett av ti minutter til muhasabah: Hva har du lagt merke til denne uken?", "Hva har jeg lært om meg selv denne uken?", { review: true }),
+
+    D(8, `Kur 1 – ${m.cures[0].t}`, read("kur-1"), pick(ex[0], 0), "Hvilken del av denne kuren tror jeg blir mest krevende for meg?"),
+    D(9, "Praktiser kur 1", null, pick(ex[0], 1), pick(selfQ, 4)),
+    D(10, "Praktiser kur 1", null, tips[1] || pick(ex[0], 2), "Når kjente jeg sist på dette – og hva utløste det?"),
+    D(11, "Fordypning", read("utvikling"), pick(ex[0], 3), "Hvor i utviklingsforløpet kjenner jeg meg igjen?"),
+    D(12, "Praktiser kur 1", null, plan[1] || pick(ex[0], 0), pick(sumQ, 0)),
+    D(13, "Praktiser kur 1", null, pick(ex[0], 1), "Hva har blitt litt lettere siden dag 8?"),
+    D(14, "Ukesoppsummering", null, "Muhasabah: Gå gjennom øvelsene fra uke 2 og velg én du vil fortsette med.", "Hva har fungert, og hva vil jeg justere?", { review: true }),
+
+    D(15, `Kur 2 – ${m.cures[1].t}`, read("kur-2"), pick(ex[1], 0), "Hvordan kan denne kuren passe inn i min hverdag?"),
+    D(16, "Praktiser kur 2", null, pick(ex[1], 1), pick(selfQ, 5)),
+    D(17, "Praktiser kur 2", null, tips[2] || pick(ex[1], 2), "Hvilken god egenskap ønsker jeg å bygge i stedet?"),
+    D(18, `Kur 3 – ${m.cures[2].t}`, read("kur-3"), pick(ex[2], 0), "Hva kan beskytte meg mot å falle tilbake?"),
+    D(19, "Praktiser kur 3", null, pick(ex[2], 1), pick(sumQ, 1)),
+    D(20, "Praktiser kur 3", null, plan[2] || pick(ex[2], 2), "Hvem har vist meg et godt eksempel på motsatt egenskap?"),
+    D(21, "Ukesoppsummering", null, "Muhasabah: Hvilke av kurene har gitt mest ro i hjertet?", "Hva vil jeg takke Allah for etter denne uken?", { review: true }),
+
+    D(22, "Sammenhenger", read("sammenhenger"), pick(ex[1], 3), "Hvilke andre hjertesykdommer henger sammen med dette hos meg?"),
+    D(23, "Oppsummering", read("oppsummering"), plan[3] || pick(ex[2], 3), pick(sumQ, 2)),
+    D(24, "Kunnskapstest", { label: "Ta modulens kunnskapstest", to: `${base}/kunnskapstest` }, pick(ex[0], 2), "Hva har jeg forstått bedre enn for en måned siden?"),
+    D(25, "Viderefør det som virker", null, pick(ex[1], 0), "Hvilken vane vil jeg holde fast ved?"),
+    D(26, "Viderefør det som virker", null, pick(ex[2], 0), pick(selfQ, 6)),
+    D(27, "Viderefør det som virker", null, tips[3] || pick(ex[2], 1), "Hvordan kan jeg være barmhjertig med meg selv når jeg snubler?"),
+    D(28, "Ukesoppsummering", null, "Muhasabah: Sammenlign hvordan du har det nå med dag 1.", "Hva har endret seg – i tanker, ord eller handlinger?", { review: true }),
+
+    D(29, "Veien videre", null, "Skriv ned to vaner du vil videreføre neste måned.", pick(sumQ, 0)),
+    D(30, "Takknemlighet og ny intensjon", null, "Be om at Allah tar imot innsatsen, og bestem når du vil ta hjerteanalysen på nytt.", "Hva vil jeg arbeide med neste måned?"),
   ];
-  sec.forEach((s, j) => { const sm = getModule(s); weeks[j + 1].tasks.push(T(`sec${j}a`, `Sekundært område – ${sm.name}: les «Kur 1 – ${sm.cures[0].t}».`, `/moduler/${s}/kur-1`), T(`sec${j}b`, `${sm.name}: ${sm.cures[0].ex[0]}`)); weeks[3].tasks.push(T(`sec${j}c`, `${sm.name}: ${sm.cures[2].ex[0]}`)); });
-  return { primary: p, secondary: sec, weeks };
+
+  // Ingen dag skal gjenta nøyaktig samme handling eller refleksjon som en tidligere dag.
+  const altActions = [
+    "Gjenta den øvelsen fra denne uken som føltes mest krevende, og legg merke til hva som er annerledes nå.",
+    "Les dagens eller gårsdagens undervisningsdel én gang til, og skriv ned én setning du vil ta med deg.",
+    "Sett av fem minutter til dhikr etter en av dagens bønner, og be spesielt om hjelp med dette området.",
+    "Be en du stoler på om en ærlig og vennlig tilbakemelding på hvordan du har det med dette.",
+    "Legg merke til én situasjon i dag der du handlet bedre enn før, og takk Allah for det.",
+    "Skriv ned én konkret situasjon som ofte utløser dette, og planlegg hvordan du vil møte den neste gang.",
+    "Lær deg en kort du'a for et rent hjerte, og bruk den i dag.",
+    "Gjør én god gjerning i dag uten å fortelle det til noen.",
+    "Gå gjennom notatene dine fra de siste dagene og marker det som har hjulpet mest.",
+    "Søk tilgivelse (istighfar) hundre ganger i løpet av dagen, med nærvær i hjertet.",
+  ];
+  const altReflect = [
+    "Hva har jeg lagt merke til i hjertet mitt i dag?",
+    "Hvilke tanker kom før handlingen – og kunne jeg ha stoppet dem tidligere?",
+    "Hvordan ville jeg ønsket at Allah skulle se meg i dag?",
+    "Hva gjorde det lettere – og hva gjorde det vanskeligere – i dag?",
+    "Hvilken god egenskap vokste litt i meg i dag?",
+  ];
+  const seenA = new Set(), seenR = new Set();
+  let ai = 0, ri = 0;
+  days.forEach((d) => {
+    while (seenA.has(d.action) && ai < altActions.length) d.action = altActions[ai++];
+    while (seenR.has(d.reflect) && ri < altReflect.length) d.reflect = altReflect[ri++];
+    seenA.add(d.action); seenR.add(d.reflect);
+  });
+
+  // Sekundære områder vevd inn i uke 2–4.
+  sec.forEach((s, j) => {
+    const sm = getModule(s), sr = an.results.find((x) => x.cat === s);
+    const sTip = sr.subs[0] ? SUBS[sr.subs[0]][1] : sm.cures[0].ex[0];
+    const slots = j === 0 ? [11, 18, 25] : [12, 19, 26];
+    const items = [
+      { area: s, text: `Les «Kur 1 – ${sm.cures[0].t}» i modulen om ${sm.name}.`, to: `/moduler/${s}/kur-1` },
+      { area: s, text: sTip, to: sr.subs[0] ? `/moduler/${s}/${SUBS[sr.subs[0]][2]}` : `/moduler/${s}/kur-1` },
+      { area: s, text: sm.cures[2].ex[0], to: `/moduler/${s}/kur-3` },
+    ];
+    slots.forEach((n, k) => { days[n - 1].extra = [...(days[n - 1].extra || []), items[k]]; });
+  });
+
+  const areas = [p, ...sec].map((c) => getModule(c).name);
+  const areaText = areas.length > 1 ? `${areas.slice(0, -1).join(", ")} og ${areas[areas.length - 1]}` : areas[0];
+  const weeks = [
+    { tab: "Kunnskap", t: "Uke 1 – Kunnskap og bevissthet", goal: `Forstå hva ${m.name} er, hvor den kommer fra, og hvordan den kan vise seg hos deg.`, desc: `Denne uken bygger du kunnskap. Du leser de grunnleggende delene av modulen om ${m.name} og legger merke til – uten å dømme deg selv – hvordan det kan vise seg i hverdagen.`, days: [1, 7] },
+    { tab: "Årsaker", t: "Uke 2 – Arbeid med underliggende årsaker", goal: `Praktiser kur 1: ${m.cures[0].t}.${sec[0] ? ` Begynn også på ${getModule(sec[0]).name}.` : ""}`, desc: `I denne uken fokuserer du på å identifisere og arbeide med røttene til de viktigste utfordringene dine: ${areaText}.`, days: [8, 14] },
+    { tab: "Gode egenskaper", t: "Uke 3 – Utvikling av gode egenskaper", goal: `Praktiser kur 2 og 3: ${m.cures[1].t} og ${m.cures[2].t}.`, desc: "Nå erstatter du det skadelige med det gode. Kurene i denne uken handler om å bygge egenskaper som beskytter hjertet over tid.", days: [15, 21] },
+    { tab: "Vedlikehold", t: "Uke 4 – Vedlikehold og veien videre", goal: "Se sammenhengene, test kunnskapen og gjør de gode vanene varige.", desc: "Den siste delen handler om å befeste det du har lært: se sammenhengene, test kunnskapen, velg vaner å videreføre og forny intensjonen.", days: [22, 30] },
+  ];
+  return { primary: p, secondary: sec, maintenance: an.maintenance, weeks, days };
 }
+
+// Lagring kun i brukerens egen nettleser. Ingenting sendes ut.
+const KEY = "hjerteanalyse:v1", PLAN_KEY = "hjerteanalyse:plan:v1";
+const safe = (fn, fb) => { try { return fn(); } catch { return fb; } };
+export const store = {
+  load: () => safe(() => JSON.parse(localStorage.getItem(KEY)) || null, null),
+  save: (v) => safe(() => localStorage.setItem(KEY, JSON.stringify(v))),
+  loadChecks: () => safe(() => JSON.parse(localStorage.getItem(PLAN_KEY)) || {}, {}),
+  saveChecks: (v) => safe(() => localStorage.setItem(PLAN_KEY, JSON.stringify(v))),
+  clear: () => safe(() => { localStorage.removeItem(KEY); localStorage.removeItem(PLAN_KEY); }),
+};
