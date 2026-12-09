@@ -10,6 +10,8 @@ import LessonPage from "./pages/LessonPage";
 import QuizPage from "./pages/QuizPage";
 import Resources from "./pages/Resources";
 import About from "./pages/About";
+import { AnalysisIntro, AnalysisSurvey } from "./pages/Analysis";
+import { ReportPage, PlanPage, PrintPage } from "./pages/AnalysisReport";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -29,6 +31,11 @@ export default function App() {
           <Route path="/moduler/:slug" element={<ModulePage />} />
           <Route path="/moduler/:slug/kunnskapstest" element={<QuizPage />} />
           <Route path="/moduler/:slug/:part" element={<LessonPage />} />
+          <Route path="/hjerteanalyse" element={<AnalysisIntro />} />
+          <Route path="/hjerteanalyse/sporsmal" element={<AnalysisSurvey />} />
+          <Route path="/hjerteanalyse/rapport" element={<ReportPage />} />
+          <Route path="/hjerteanalyse/slagplan" element={<PlanPage />} />
+          <Route path="/hjerteanalyse/utskrift" element={<PrintPage />} />
           <Route path="/ressursbank" element={<Resources />} />
           <Route path="/om" element={<About />} />
           <Route path="*" element={<NotFound />} />

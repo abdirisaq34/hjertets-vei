@@ -10,8 +10,14 @@ Et digitalt undervisningstilbud fra Dawah Teamet. Ren frontend (React), uten bac
   - `sources.js` – koranvers og hadither (gjenbrukes på tvers av moduler)
   - `books.js` – de fire bøkene med PDF-lenker
   - `images.js` – alle illustrasjoner (bytt URL her for å erstatte bilder)
+  - `analysis.js` – hjerteanalysen: 50 utsagn, analysemotor, sammenhenger, anbefalinger og 30-dagers slagplan (test: `analysis.test.js`)
 - `frontend/src/components/` – gjenbrukbare komponenter (meny, sidepanel, sitatfelt, diagrammer, quiz)
 - `frontend/src/pages/` – felles sidemaler
+
+## Hjerteanalyse
+Menypunktet «Hjerteanalyse» (`/#/hjerteanalyse`) gir en egenvurdering med 50 utsagn (skala 1–5 og «usikker / ikke relevant»), en personlig rapport (hjertekart, resultater, prioriterte områder, sammenhenger, refleksjonsspørsmål, anbefalinger) og en 30-dagers slagplan med avkrysning. Rapport og plan kan skrives ut, lagres som PDF eller lastes ned som HTML-fil.
+
+Svarene lagres kun i brukerens egen nettleser (localStorage) og sendes ingen steder. Det finnes ingen innlogging eller database.
 
 ## Lokal kjøring
 ```

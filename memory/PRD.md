@@ -13,6 +13,8 @@ Hjerteakademiet – Tazkiyah al-Nafs: eksklusiv islamsk læringsplattform på no
 - 2026-12: Hele v1 levert (11 moduler, 10 leksjoner i modul 1, 13 deler × 10 moduler, 30 kurer, 110 quizspørsmål med forklaringer og beståttgrense 5/10, søk, sidepanel, brødsmulesti, forrige/neste, ressursbank, om-side, README)
 - 2026-12: Identitet endret fra Halden Moské til «Dawah Teamets Hjerteakademi» (header, footer, forside, om-side, tittel)
 
+- 2026-12: Hjerteanalyse ferdigstilt: intro, 50 utsagn med fremdrift/navigasjon/lagring, rapport (radar, tabell, prioriteringer, dybdeanalyse, sammenhenger, refleksjon, anbefalinger), 30-dagers slagplan med ukefaner og avkrysning, utskrift/PDF/HTML-eksport. Svar lagres kun lokalt. PostHog- og Emergent-skript fjernet fra index.html av personvernhensyn.
+
 ## Kjente begrensninger
 - PDF-bøkene ga 403 ved automatisk henting – ingen sidetall; tilskrivelser merket for faglig kontroll
 - Enkelte hadithgrader merket «bør kontrolleres»
@@ -20,7 +22,5 @@ Hjerteakademiet – Tazkiyah al-Nafs: eksklusiv islamsk læringsplattform på no
 
 ## Backlog (forespurt v2 – IKKE påbegynt)
 - P0: Ekte Google-innlogging (Emergent-administrert), backend + MongoDB, brukerkontoer
-- P0: Hjerteanalyse med 50 spørsmål, regelbasert analysemotor, rapport (radar/stolper), prioriterte områder
-- P0: 30-dagers slagplan, avkrysning, PDF/utskrift
 - P1: Min reise-dashboard, studieprogresjon, lagrede quizresultater, tidligere analyser og sammenligning
 - P1: Samtykke, sletting/eksport av data, personvernerklæring, gjestemodus

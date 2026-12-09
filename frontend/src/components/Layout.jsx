@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Home, BookOpen, LayoutGrid, Library, Landmark, Search, Menu, X } from "lucide-react";
+import { Home, BookOpen, LayoutGrid, HeartPulse, Library, Landmark, Search, Menu, X } from "lucide-react";
 import { Emblem, Divider } from "./Ornaments";
 import { SearchOverlay } from "./Search";
 
@@ -8,6 +8,7 @@ const NAV = [
   { to: "/", label: "Hjem", icon: Home, id: "hjem" },
   { to: "/studieprogram", label: "Studieprogram", icon: BookOpen, id: "studieprogram" },
   { to: "/moduler", label: "Moduler", icon: LayoutGrid, id: "moduler" },
+  { to: "/hjerteanalyse", label: "Hjerteanalyse", icon: HeartPulse, id: "hjerteanalyse" },
   { to: "/ressursbank", label: "Ressursbank", icon: Library, id: "ressursbank" },
   { to: "/om", label: "Om akademiet", icon: Landmark, id: "om" },
 ];
