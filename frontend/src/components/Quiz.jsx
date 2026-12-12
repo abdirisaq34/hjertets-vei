@@ -2,6 +2,19 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, RotateCcw, BookOpen, Award, AlertTriangle } from "lucide-react";
 import { MODULES } from "../data";
+import { useJourney } from "../journey/JourneyProvider";
+import { ops, quizInfo } from "../journey/model";
+
+function History({ m }) {
+  const { state, auth } = useJourney();
+  const q = quizInfo(state, m.slug);
+  if (!q.attempts.length) return null;
+  return (
+    <p className="text-sm mt-3 opacity-90" data-testid="quiz-history-summary">
+      Beste resultat: {q.best.score} av {q.best.total} · {q.attempts.length} {q.attempts.length === 1 ? "forsøk" : "forsøk"} {auth.isUser ? "lagret i kontoen din" : "lagret midlertidig"} · <Link to="/min-reise/tester" className="underline">Se testhistorikken</Link>
+    </p>
+  );
+}
 
 function Result({ m, ans, onRetry }) {
   const score = ans.filter((a, k) => a === m.quiz[k].a).length;
@@ -20,6 +33,7 @@ function Result({ m, ans, onRetry }) {
           {!passed && <Link to={`/moduler/${m.slug}`} className="btn btn-em" data-testid="quiz-back-to-lessons-button"><BookOpen size={18} /> Tilbake til undervisningen</Link>}
           <button onClick={onRetry} className={`btn ${passed ? "btn-ghost" : "btn-line"}`} data-testid="quiz-retry-button"><RotateCcw size={18} /> Ta testen på nytt</button>
         </div>
+        <History m={m} />
       </div>
       <div className="card-parch p-5 sm:p-8">
         <h3 className="font-display text-3xl text-em mb-4">Gjennomgang av svarene</h3>
@@ -42,6 +56,7 @@ function Result({ m, ans, onRetry }) {
 }
 
 export function Quiz({ m }) {
+  const { dispatch } = useJourney();
   const n = m.quiz.length;
   const [i, setI] = useState(0);
   const [ans, setAns] = useState(Array(n).fill(null));
@@ -71,7 +86,7 @@ export function Quiz({ m }) {
         <button className="btn btn-line" disabled={i === 0} onClick={() => setI(i - 1)} data-testid="quiz-prev-button"><ArrowLeft size={18} /> Forrige spørsmål</button>
         {i < n - 1
           ? <button className="btn btn-em" onClick={() => setI(i + 1)} data-testid="quiz-next-button">Neste spørsmål <ArrowRight size={18} /></button>
-          : <button className="btn btn-gold" onClick={() => { setDone(true); window.scrollTo(0, 0); }} data-testid="quiz-submit-button">Lever inn testen</button>}
+          : <button className="btn btn-gold" onClick={() => { dispatch(ops.quiz(m.slug, ans.filter((a, k) => a === m.quiz[k].a).length, n)); setDone(true); window.scrollTo(0, 0); }} data-testid="quiz-submit-button">Lever inn testen</button>}
       </div>
       {i === n - 1 && open > 0 && <p className="text-sm text-[#8a5a2c] mt-3 text-right" data-testid="quiz-unanswered-warning">Du har {open} ubesvarte spørsmål. Ubesvarte spørsmål regnes som feil.</p>}
       <div className="flex flex-wrap gap-2 mt-6 justify-center">

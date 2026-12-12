@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, Home, Trophy, ExternalLink } from "lucide-react";
 import { pad } from "../data";
+import { ModuleProgressBadge } from "./LessonTools";
 
 export function ModuleCard({ m, i = 0 }) {
   return (
@@ -11,6 +12,7 @@ export function ModuleCard({ m, i = 0 }) {
         <h3 className="font-display text-xl font-semibold text-em leading-tight">{m.name}</h3>
         {m.num > 1 && <p className="ar text-gold text-lg leading-snug">{m.ar}</p>}
         <p className="text-sm text-rich/80">{m.short}</p>
+        <ModuleProgressBadge slug={m.slug} />
       </div>
     </Link>
   );

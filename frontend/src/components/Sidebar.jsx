@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronDown, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronDown, Trophy, Check } from "lucide-react";
+import { useJourney } from "../journey/JourneyProvider";
+import { moduleProgress } from "../journey/model";
 import { MODULES, pad, label } from "../data";
 import { MosqueSilhouette } from "./Ornaments";
 
 function Sidebar({ current, part }) {
   const [open, setOpen] = useState(false);
+  const { state } = useJourney();
   return (
     <aside className="lg:w-[290px] shrink-0">
       <button className="lg:hidden w-full btn btn-ghost justify-between" onClick={() => setOpen(!open)} data-testid="sidebar-toggle">
@@ -22,12 +25,12 @@ function Sidebar({ current, part }) {
             {MODULES.map((m) => (
               <div key={m.slug}>
                 <Link to={`/moduler/${m.slug}`} className={`sb-mod ${m.slug === current ? "active" : ""}`} data-testid={`sidebar-module-${m.slug}`}>
-                  <span className="num">{pad(m.num)}</span><span>{label(m)}</span>
+                  <span className="num">{moduleProgress(state, m.slug).completed ? <Check size={14} aria-label="Fullført" /> : pad(m.num)}</span><span>{label(m)}</span>
                 </Link>
                 {m.slug === current && (
                   <ol className="ml-6 my-2 pl-3 border-l border-gold/30 space-y-0.5">
                     {m.parts.map((p, i) => (
-                      <li key={p.slug}><Link to={`/moduler/${m.slug}/${p.slug}`} className={`sb-part ${p.slug === part ? "active" : ""}`} data-testid={`sidebar-part-${p.slug}`}>{i + 1}. {p.title}</Link></li>
+                      <li key={p.slug}><Link to={`/moduler/${m.slug}/${p.slug}`} className={`sb-part ${p.slug === part ? "active" : ""}`} data-testid={`sidebar-part-${p.slug}`}>{(state.lessons[m.slug] || {})[p.slug] ? <Check size={13} className="inline -mt-0.5 mr-1 text-[#7fd1a6]" aria-label="Fullført" /> : null}{i + 1}. {p.title}</Link></li>
                     ))}
                     <li><Link to={`/moduler/${m.slug}/kunnskapstest`} className={`sb-part flex items-center gap-2 ${part === "kunnskapstest" ? "active" : ""}`} data-testid="sidebar-quiz-link"><Trophy size={14} className="text-gold" /> Avsluttende kunnskapstest</Link></li>
                   </ol>
