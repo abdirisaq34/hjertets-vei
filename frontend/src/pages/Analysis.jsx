@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ClipboardList, HeartPulse, Info, Lock, Map, NotebookPen, RotateCcw, Sparkles, CalendarCheck, CalendarDays, Heart, Save, UserRound, Pencil, Clock } from "lucide-react";
-import { QUESTIONS, SCALE, TOTAL, UNSURE, countAnswered, store } from "../data/analysis";
+import { QUESTIONS, SCALE, TOTAL, UNSURE, countAnswered } from "../data/analysis";
+import { useJourney } from "../journey/JourneyProvider";
+import { ops, sortedAnalyses } from "../journey/model";
 import { QuranBlock } from "../components/Blocks";
 import { Breadcrumb } from "../components/Cards";
 import { Rosette } from "../components/Ornaments";
@@ -9,10 +11,32 @@ import { GoldenHeart } from "../components/AnalysisViz";
 import { IMG } from "../data/images";
 
 // Lagret tilstand: et utkast som fylles ut, og den sist leverte analysen.
-export function useAnalysisStore() {
-  const [state, setState] = useState(() => store.load() || { draft: { answers: {}, index: 0 }, submitted: null });
-  const update = useCallback((fn) => setState((s) => { const n = fn(s); store.save(n); return n; }), []);
+// Lagres via brukerens reise (gjest: i nettleseren, innlogget: i kontoen).
+const EMPTY_DRAFT = { answers: {}, index: 0 };
+const viewOf = (J, id) => {
+  const list = sortedAnalyses(J);
+  const a = (id && list.find((x) => x.id === id)) || list[0] || null;
+  return { draft: J.draft || EMPTY_DRAFT, submitted: a ? { id: a.id, answers: a.answers, date: a.date } : null };
+};
+
+export function useAnalysisStore(id) {
+  const { state: J, getState, dispatch } = useJourney();
+  const state = useMemo(() => viewOf(J, id), [J, id]);
+  const update = useCallback((fn) => {
+    const cur = viewOf(getState(), id);
+    const n = fn(cur);
+    if (n.draft !== cur.draft && JSON.stringify(n.draft) !== JSON.stringify(cur.draft)) dispatch(ops.draft(n.draft));
+    if (n.submitted !== cur.submitted) {
+      if (n.submitted && (!cur.submitted || n.submitted.date !== cur.submitted.date)) dispatch(ops.submitAnalysis(n.submitted.answers, n.submitted.date));
+      else if (!n.submitted && cur.submitted) dispatch(ops.deleteAnalysis(cur.submitted.id));
+    }
+  }, [getState, dispatch, id]);
   return [state, update];
+}
+
+function StorageNote({ className = "" }) {
+  const { auth } = useJourney();
+  return <p className={className}><Lock size={13} /> {auth.isUser ? "Svarene lagres automatisk i kontoen din." : "Svarene lagres automatisk og kun i denne nettleseren."}</p>;
 }
 
 const STEPS = [
@@ -30,6 +54,7 @@ const USES = [
 
 export function AnalysisIntro() {
   const [state, update] = useAnalysisStore();
+  const { auth, state: J } = useJourney();
   const nav = useNavigate();
   const loc = useLocation();
   const answered = countAnswered(state.draft.answers);
@@ -77,7 +102,7 @@ export function AnalysisIntro() {
                     <li>Dette er ikke en diagnose. Bare Allah kjenner hjertet fullt ut.</li>
                     <li>Resultatet brukes som veiledning for læring og utvikling.</li>
                     <li>Du kan ta analysen på nytt senere for å se din utvikling.</li>
-                    <li>Svarene lagres kun i din egen nettleser – ingenting sendes til andre.</li>
+                    <li>{auth.isUser ? "Svarene lagres trygt i din egen konto og deles ikke uten ditt samtykke." : "Svarene lagres kun i din egen nettleser – ingenting sendes til andre."}</li>
                   </ul>
                 </div>
               </div>
@@ -96,6 +121,7 @@ export function AnalysisIntro() {
                       <button onClick={edit} className="btn btn-line !px-3 !py-2 text-sm" data-testid="analysis-edit"><Pencil size={16} /> Endre svar</button>
                       <button onClick={restart} className="btn btn-line !px-3 !py-2 text-sm" data-testid="analysis-restart"><RotateCcw size={16} /> Ta på nytt</button>
                     </div>
+                    {J.analyses.length > 0 && <Link to="/hjerteanalyse/historikk" className="text-sm text-rich underline" data-testid="analysis-history-link">Analysehistorikk ({J.analyses.length})</Link>}
                   </div>
                 ) : (
                   <Link to="/hjerteanalyse/sporsmal" className="btn btn-gold w-full" data-testid="analysis-start">Start min hjerteanalyse <ArrowRight size={18} /></Link>
@@ -151,7 +177,7 @@ export function AnalysisIntro() {
             <div className="goldline my-3" />
             <p className="text-ivory/90 text-[.98rem]">Profeten ﷺ sa at Allah har tilgitt hans ummah det sjelen hvisker, så lenge man ikke handler på det eller uttaler det (Sahih al-Bukhari 5269, Sahih Muslim 127). En flyktig tanke er ikke det samme som en sykdom i hjertet.</p>
             <p className="text-ivory/90 text-[.98rem] mt-3">Opplever du vedvarende angst, tvangstanker eller sterk skyldfølelse, snakk med en kunnskapsrik og tillitsfull person – og ved behov med helsepersonell.</p>
-            <p className="text-ivory/75 text-sm mt-4 flex gap-2"><Lock size={16} className="text-champ shrink-0 mt-0.5" />Svarene lagres kun på denne enheten. Du kan slette dem når som helst.</p>
+            <p className="text-ivory/75 text-sm mt-4 flex gap-2"><Lock size={16} className="text-champ shrink-0 mt-0.5" />{auth.isUser ? "Svarene lagres i din personlige konto. Du kan slette dem når som helst." : "Svarene lagres kun på denne enheten. Du kan slette dem når som helst."}</p>
           </div>
         </section>
       </div>
@@ -198,7 +224,6 @@ export function AnalysisSurvey() {
 
   const submit = () => {
     update((s) => ({ ...s, submitted: { answers: { ...s.draft.answers }, date: new Date().toISOString() } }));
-    store.saveChecks({});
     nav("/hjerteanalyse/rapport");
   };
   const saveLater = () => { clearTimeout(timer.current); nav("/hjerteanalyse", { state: { saved: true } }); };
@@ -265,7 +290,7 @@ export function AnalysisSurvey() {
           </div>
           <p className="text-xs text-ivory/60 mt-4 text-center hidden sm:block">Tastatur: 1–5 for å svare, ? for usikker, piltaster for å bla.</p>
         </details>
-        <p className="text-xs text-ivory/70 mt-4 flex items-center gap-1.5 justify-center"><Lock size={13} /> Svarene lagres automatisk og kun i denne nettleseren.</p>
+        <StorageNote className="text-xs text-ivory/70 mt-4 flex items-center gap-1.5 justify-center" />
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { Home, BookOpen, LayoutGrid, HeartPulse, Library, Landmark, Search, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Home, BookOpen, LayoutGrid, HeartPulse, Library, Landmark, Search, Menu, X, Sprout, ShieldCheck, LogIn, LogOut, NotebookPen, Settings, ChevronDown } from "lucide-react";
+import { useJourney } from "../journey/JourneyProvider";
+import { Avatar, DemoBanner, ImportDialog } from "./Journey";
 import { Emblem, Divider } from "./Ornaments";
 import { SearchOverlay } from "./Search";
 
@@ -9,6 +11,7 @@ const NAV = [
   { to: "/studieprogram", label: "Studieprogram", icon: BookOpen, id: "studieprogram" },
   { to: "/moduler", label: "Moduler", icon: LayoutGrid, id: "moduler" },
   { to: "/hjerteanalyse", label: "Hjerteanalyse", icon: HeartPulse, id: "hjerteanalyse" },
+  { to: "/min-reise", label: "Min reise", icon: Sprout, id: "min-reise" },
   { to: "/ressursbank", label: "Ressursbank", icon: Library, id: "ressursbank" },
   { to: "/om", label: "Om akademiet", icon: Landmark, id: "om" },
 ];
@@ -29,28 +32,70 @@ function Brand() {
   );
 }
 
+const MENTOR_NAV = { to: "/mentorpanel", label: "Mentorpanel", icon: ShieldCheck, id: "mentorpanel" };
+
+function AccountMenu() {
+  const { auth, signOut } = useJourney();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const loc = useLocation();
+  useEffect(() => { setOpen(false); }, [loc.pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  if (auth.status === "loading") return <span className="iconbtn animate-pulse" aria-label="Laster konto" />;
+  if (!auth.isUser) return <Link to="/logg-inn" className="btn btn-ghost !py-2 !px-4 text-sm" data-testid="header-login"><LogIn size={17} /> <span className="hidden sm:inline">Logg inn</span></Link>;
+  const p = auth.profile;
+  const item = "flex items-center gap-3 px-4 py-2.5 hover:bg-gold/15 text-ivory";
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full border border-gold/60 pl-1 pr-2 sm:pr-3 py-1 hover:bg-gold/15" aria-expanded={open} aria-haspopup="menu" data-testid="header-account">
+        <Avatar name={p.name} src={p.avatar} size={32} />
+        <span className="hidden sm:block text-champ text-sm max-w-[9rem] truncate">{auth.firstName}</span>
+        <ChevronDown size={15} className="text-champ" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-gold/50 bg-forest shadow-2xl overflow-hidden z-50" data-testid="header-account-menu">
+          <div className="px-4 py-3 border-b border-gold/30"><p className="text-champ font-display text-lg leading-tight truncate">{p.name}</p><p className="text-xs text-ivory/70 truncate">{p.email}</p></div>
+          <Link role="menuitem" to="/min-reise" className={item}><Sprout size={17} className="text-champ" />Min reise</Link>
+          <Link role="menuitem" to="/min-reise/notater" className={item}><NotebookPen size={17} className="text-champ" />Min notatbok</Link>
+          {auth.isMentor && <Link role="menuitem" to="/mentorpanel" className={item} data-testid="header-mentorpanel"><ShieldCheck size={17} className="text-champ" />Mentorpanel</Link>}
+          <Link role="menuitem" to="/konto" className={item}><Settings size={17} className="text-champ" />Kontoinnstillinger</Link>
+          <button role="menuitem" onClick={signOut} className={`${item} w-full border-t border-gold/30`} data-testid="header-logout"><LogOut size={17} className="text-champ" />Logg ut</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Header() {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
+  const { auth } = useJourney();
+  const nav = auth.isMentor ? [...NAV, MENTOR_NAV] : NAV;
   return (
     <header className="hdr sticky top-0 z-40">
-      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 h-20 flex items-center gap-4">
+      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 h-20 flex items-center gap-2 sm:gap-4">
         <Brand />
-        <nav className="hidden lg:flex ml-auto gap-1" aria-label="Hovedmeny">
-          {NAV.map((n) => (
+        <nav className="hidden xl:flex ml-auto gap-0.5" aria-label="Hovedmeny">
+          {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => `navitem ${isActive ? "active" : ""}`} data-testid={`nav-${n.id}`}>
               <n.icon />{n.label}
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto lg:ml-3 flex gap-2">
+        <div className="ml-auto xl:ml-3 flex gap-1.5 sm:gap-2 items-center">
           <button className="iconbtn" onClick={() => setSearch(true)} aria-label="Søk" data-testid="search-open-button"><Search size={18} /></button>
-          <button className="iconbtn lg:hidden" onClick={() => setOpen(!open)} aria-label="Meny" data-testid="mobile-menu-toggle">{open ? <X size={18} /> : <Menu size={18} />}</button>
+          <AccountMenu />
+          <button className="iconbtn xl:hidden" onClick={() => setOpen(!open)} aria-label="Meny" data-testid="mobile-menu-toggle">{open ? <X size={18} /> : <Menu size={18} />}</button>
         </div>
       </div>
       {open && (
-        <nav className="lg:hidden border-t border-gold/30 px-4 py-3 grid gap-1 bg-forest" data-testid="mobile-menu">
-          {NAV.map((n) => (
+        <nav className="xl:hidden border-t border-gold/30 px-4 py-3 grid sm:grid-cols-2 gap-1 bg-forest" data-testid="mobile-menu">
+          {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"} onClick={() => setOpen(false)} className={({ isActive }) => `flex items-center gap-3 px-4 py-3 rounded-xl text-ivory ${isActive ? "bg-gold/20 text-champ" : ""}`} data-testid={`mobile-nav-${n.id}`}>
               <n.icon size={18} className="text-champ" />{n.label}
             </NavLink>
@@ -88,7 +133,9 @@ function Footer() {
 export function Layout({ children }) {
   return (
     <div className="min-h-screen flex flex-col">
+      <DemoBanner />
       <Header />
+      <ImportDialog />
       <main className="flex-1">{children}</main>
       <Footer />
     </div>

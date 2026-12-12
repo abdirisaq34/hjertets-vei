@@ -1,0 +1,68 @@
+# Oppsett av innlogging og database (Supabase + Google)
+
+Hjerteakademiet 2.0 bruker **Supabase** (Postgres, Auth og Row Level Security) med
+**Google** som eneste innloggingsmetode. Begge kan settes opp på gratisplanene.
+Ingen betalte tjenester er aktivert. Uten oppsettet fungerer akademiet fullt ut i
+**gjestemodus** (midlertidig lagring i nettleseren), og innloggingsknappen er deaktivert
+med en ærlig melding.
+
+## 1. Opprett Supabase-prosjektet
+1. Gå til supabase.com, logg inn og velg **New project** (Free plan).
+2. Velg region nær brukerne (f.eks. *Stockholm / eu-north-1*), og lagre databasepassordet trygt.
+
+## 2. Kjør migrasjonen
+1. Åpne **SQL Editor → New query**.
+2. Lim inn hele `supabase/migrations/20261212000000_hjerteakademi_brukersystem.sql` og kjør.
+   (Alternativt: `supabase link` og `supabase db push` med Supabase CLI.)
+3. Migrasjonen oppretter alle tabeller, RLS-regler, triggere og legger
+   administratorkontoen inn i `mentor_allowlist`. Rollen gis automatisk første gang den
+   Google-kontoen logger inn (kun når e-posten er bekreftet).
+
+## 3. Google OAuth-klient (Google Cloud Console)
+1. console.cloud.google.com → opprett et prosjekt (gratis).
+2. **APIs & Services → OAuth consent screen**: velg *External*, appnavn
+   «Dawah Teamets Hjerteakademi», støtte-e-post, og scopes `email`, `profile`, `openid`.
+   Mens appen er i *Testing* kan bare testbrukere du legger til logge inn; velg
+   *Publish app* når den skal brukes av alle.
+3. **Credentials → Create credentials → OAuth client ID → Web application**.
+   - *Authorized JavaScript origins*: adressen nettstedet kjører på (f.eks. `http://localhost:3000`).
+   - *Authorized redirect URIs*: `https://<prosjekt-ref>.supabase.co/auth/v1/callback`
+4. Kopier **Client ID** og **Client secret**.
+
+## 4. Koble Google til Supabase
+1. Supabase → **Authentication → Sign In / Providers → Google**: slå på, lim inn
+   Client ID og Client secret. (Hemmeligheten lagres bare i Supabase – aldri i koden.)
+2. **Authentication → URL Configuration**:
+   - *Site URL*: nettstedets adresse (f.eks. `http://localhost:3000`).
+   - *Redirect URLs*: legg til alle adresser appen kjører på, f.eks.
+     `http://localhost:3000/**` og senere den endelige adressen.
+3. Anbefalt: slå av **Email**-innlogging under Providers, så bare Google brukes.
+
+## 5. Koble frontend til prosjektet
+1. Kopier `frontend/env.example` til `frontend/.env.local`.
+2. Fyll inn **Project URL** og **anon public key** fra *Project Settings → API*.
+3. `cd frontend && yarn start`. Innloggingssiden er `/#/logg-inn`.
+
+> Anon-nøkkelen er laget for å ligge i nettleseren; tilgangen styres av RLS.
+> **Service-role-nøkkelen og Google-hemmeligheten skal aldri i frontend eller GitHub.**
+
+## 6. Bekreft at alt virker
+- Logg inn med Google → du sendes tilbake, ser navn og bilde, og en profil opprettes.
+- Logg inn med administratorkontoen → menyvalget **Mentorpanel** vises.
+- I Supabase: **Table editor → profiles** viser kontoen. `user_roles` har én rad for admin.
+
+## Sikkerhetsmodell (kort)
+- Hver bruker leser og skriver bare egne rader (RLS på alle tabeller).
+- Administrator/mentor-rollen ligger i `user_roles`, som brukere ikke kan skrive til.
+  Rollen settes av en trigger ut fra `mentor_allowlist` og bekreftet e-post.
+  Frontend-koden, URL-en eller nettleserdata kan ikke gi tilgang.
+- Mentoren får kun **lesetilgang**, og bare til kategorier eleven har samtykket til
+  (`mentor_consent`). Private notater og bokmerker deles aldri. Tilbaketrukket samtykke
+  virker umiddelbart.
+- Gjester lagres aldri i databasen.
+- Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
+
+## Testing
+- RLS-regler (55 påstander, lokal PostgreSQL):
+  `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
+- Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md`.

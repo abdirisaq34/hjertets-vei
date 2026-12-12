@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, CalendarCheck, Check, Download, HeartPulse, Info, Leaf, Lightbulb, Network, NotebookPen, Printer, RotateCcw, Sprout, Target, Trash2, Star, Pencil } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, BookOpen, CalendarCheck, Check, Download, HeartPulse, Info, Leaf, Lightbulb, Network, NotebookPen, Printer, RotateCcw, Sprout, Target, Trash2, Star, Pencil, History, ChevronDown } from "lucide-react";
 import { getModule, pad } from "../data";
-import { analyze, buildPlan, patterns, reflections, recommendations, recommendedModules, ANSWER_LABEL, LEVEL_TEXT, SUBS, fmtMean, store } from "../data/analysis";
+import { analyze, buildPlan, patterns, reflections, recommendations, recommendedModules, ANSWER_LABEL, LEVEL_TEXT, SUBS, fmtMean } from "../data/analysis";
+import { useJourney } from "../journey/JourneyProvider";
+import { ops, planView } from "../journey/model";
 import { RadarChart, ResultTable, PriorityList, LevelMeter, ModuleLink, levelName, levelInk } from "../components/AnalysisViz";
 import { Breadcrumb } from "../components/Cards";
 import { Divider, Emblem, Rosette } from "../components/Ornaments";
@@ -14,7 +16,8 @@ const IMG_PATH = IMG.about;
 const fmtDate = (iso) => new Date(iso).toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" });
 
 function useSubmitted() {
-  const [state, update] = useAnalysisStore();
+  const [params] = useSearchParams();
+  const [state, update] = useAnalysisStore(params.get("id"));
   const sub = state.submitted;
   const an = useMemo(() => (sub ? analyze(sub.answers, sub.date) : null), [sub]);
   const plan = useMemo(() => (an ? buildPlan(an) : null), [an]);
@@ -325,8 +328,8 @@ export function ExportBar({ rootRef, label = "rapport", toPrint }) {
   );
 }
 
-function Tabs({ active }) {
-  const T = [["/hjerteanalyse/rapport", "Analyserapport", HeartPulse, "rapport"], ["/hjerteanalyse/slagplan", "30-dagers slagplan", CalendarCheck, "slagplan"]];
+export function Tabs({ active }) {
+  const T = [["/hjerteanalyse/rapport", "Analyserapport", HeartPulse, "rapport"], ["/hjerteanalyse/slagplan", "30-dagers slagplan", CalendarCheck, "slagplan"], ["/hjerteanalyse/historikk", "Analysehistorikk", History, "historikk"]];
   return (
     <nav className="flex flex-wrap gap-2 no-print" aria-label="Rapportvisning">
       {T.map(([to, l, I, k]) => <Link key={k} to={to} className={`navitem !flex-row !gap-2 !text-[.95rem] ${active === k ? "active" : ""}`} data-testid={`tab-${k}`}><I />{l}</Link>)}
@@ -336,17 +339,18 @@ function Tabs({ active }) {
 
 function Manage({ update }) {
   const nav = useNavigate();
+  const { auth } = useJourney();
   const [ask, setAsk] = useState(false);
   return (
     <section className="card-parch p-5 sm:p-7 no-print" data-testid="report-manage">
       <h2 className="font-display text-2xl text-em">Dine svar</h2>
-      <p className="text-sm mt-1 text-ink/80">Svarene er lagret kun i denne nettleseren. Du kan endre dem, ta analysen på nytt eller slette alt.</p>
+      <p className="text-sm mt-1 text-ink/80">{auth.isUser ? "Svarene er lagret i kontoen din. En ny analyse overskriver ikke denne – alle analyser finnes i analysehistorikken." : "Svarene er lagret kun i denne nettleseren. Du kan endre dem, ta analysen på nytt eller slette alt."}</p>
       <div className="flex flex-wrap gap-3 mt-4">
         <Link to="/hjerteanalyse/sporsmal" onClick={() => update((s) => ({ ...s, draft: { answers: { ...s.submitted.answers }, index: 50 } }))} className="btn btn-line" data-testid="report-edit"><Pencil size={18} /> Endre svarene</Link>
         <button className="btn btn-line" onClick={() => { update((s) => ({ ...s, draft: { answers: {}, index: 0 } })); nav("/hjerteanalyse/sporsmal"); }} data-testid="report-retake"><RotateCcw size={18} /> Ta analysen på nytt</button>
         {!ask
-          ? <button className="btn btn-line !text-[#9b3b2b]" onClick={() => setAsk(true)} data-testid="report-delete"><Trash2 size={18} /> Slett mine svar</button>
-          : <span className="flex flex-wrap items-center gap-2"><span className="text-sm">Er du sikker? Dette kan ikke angres.</span><button className="btn btn-em !py-2" onClick={() => { store.clear(); update(() => ({ draft: { answers: {}, index: 0 }, submitted: null })); nav("/hjerteanalyse"); }} data-testid="report-delete-confirm">Ja, slett</button><button className="btn btn-line !py-2" onClick={() => setAsk(false)}>Avbryt</button></span>}
+          ? <button className="btn btn-line !text-[#9b3b2b]" onClick={() => setAsk(true)} data-testid="report-delete"><Trash2 size={18} /> Slett denne analysen</button>
+          : <span className="flex flex-wrap items-center gap-2"><span className="text-sm">Er du sikker? Dette kan ikke angres.</span><button className="btn btn-em !py-2" onClick={() => { update(() => ({ draft: { answers: {}, index: 0 }, submitted: null })); nav("/hjerteanalyse"); }} data-testid="report-delete-confirm">Ja, slett</button><button className="btn btn-line !py-2" onClick={() => setAsk(false)}>Avbryt</button></span>}
       </div>
     </section>
   );
@@ -396,17 +400,60 @@ function ProgressRing({ value }) {
   );
 }
 
+// Daglig refleksjon: skrives og redigeres direkte i slagplanen, og lagres automatisk.
+function DayReflection({ planId, dayId, value, open, onToggle }) {
+  const { dispatch } = useJourney();
+  const [text, setText] = useState(value);
+  const timer = useRef(null);
+  useEffect(() => { setText(value); }, [value, planId, dayId]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const save = (v) => { clearTimeout(timer.current); if (v !== value) dispatch(ops.reflect(planId, dayId, v)); };
+  const change = (v) => { setText(v); clearTimeout(timer.current); timer.current = setTimeout(() => save(v), 900); };
+  return (
+    <div className="pl-8 mt-1">
+      <button type="button" onClick={onToggle} className="text-xs text-rich hover:text-gold inline-flex items-center gap-1" aria-expanded={open} data-testid={`plan-reflect-toggle-${dayId}`}>
+        <NotebookPen size={13} /> {value ? "Min refleksjon" : "Skriv refleksjon"}{value && !open ? ` – ${value.slice(0, 60)}${value.length > 60 ? "…" : ""}` : ""}<ChevronDown size={13} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="mt-1.5">
+          <textarea value={text} onChange={(e) => change(e.target.value)} onBlur={() => save(text)} rows={3} className="w-full rounded-lg border border-gold/50 bg-white/80 p-2 text-[.95rem] focus:outline-none focus:ring-2 focus:ring-gold/50" placeholder="Hva la du merke til i dag?" aria-label="Daglig refleksjon" data-testid={`plan-reflect-${dayId}`} />
+          <p className="text-[11px] text-rich/70">Lagres automatisk.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OtherPlans({ current }) {
+  const { state: J } = useJourney();
+  const others = J.plans.filter((p) => p.id !== current && J.analyses.some((a) => a.id === p.analysisId)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  if (!others.length) return null;
+  return (
+    <div className="mt-4 text-left border-t border-gold/30 pt-3" data-testid="plan-others">
+      <p className="text-champ text-sm font-semibold">Andre slagplaner</p>
+      <ul className="mt-1 space-y-1">
+        {others.map((p) => <li key={p.id}><Link to={`/hjerteanalyse/slagplan?id=${p.id}`} className="text-xs text-ivory/80 hover:text-champ underline">{p.active ? "Aktiv plan" : "Startet"} {fmtDate(p.startedAt)} · {Object.keys(p.checks).length} av 30</Link></li>)}
+      </ul>
+    </div>
+  );
+}
+
 const weekOf = (plan, n) => Math.max(0, plan.weeks.findIndex((w) => n >= w.days[0] && n <= w.days[1]));
 
 export function PlanPage() {
-  const { an, plan } = useSubmitted();
+  const [params] = useSearchParams();
+  const { state: J, dispatch, auth } = useJourney();
+  const pv = useMemo(() => planView(J, params.get("id")), [J, params]);
   const nav = useNavigate();
-  const [checks, setChecks] = useState(() => store.loadChecks());
+  const an = pv && pv.an, plan = pv && pv.plan;
+  const checks = pv ? pv.record.checks : {};
   const firstOpen = plan ? (plan.days.find((d) => !checks[d.id]) || plan.days[29]).n : 1;
   const [tab, setTab] = useState(() => (plan ? weekOf(plan, firstOpen) : 0));
+  const [openRefl, setOpenRefl] = useState(null);
   if (!an) return <NoResult />;
   if (!plan) return <NoResult />;
-  const toggle = (id) => setChecks((c) => { const n = { ...c, [id]: !c[id] }; store.saveChecks(n); return n; });
+  const rec = pv.record;
+  const toggle = (id) => dispatch(ops.check(rec.id, id, !checks[id]));
   const done = plan.days.filter((d) => checks[d.id]).length;
   const w = plan.weeks[tab];
   const days = plan.days.slice(w.days[0] - 1, w.days[1]);
@@ -420,6 +467,12 @@ export function PlanPage() {
       <div className="hidden xl:block absolute top-0 bottom-0 left-0 w-[26%] bg-gradient-to-r from-transparent via-forest/50 to-forest" />
       <div className="relative">
         <CenterHead title="Min personlige slagplan" sub="30 dager med Tazkiyah al-Nafs" an={an} />
+        {!rec.active && (
+          <div className="max-w-3xl mx-auto mt-4 px-4"><div className="card-parch p-4 flex flex-wrap items-center justify-between gap-3" data-testid="plan-old-banner">
+            <p className="text-sm"><b>Tidligere slagplan</b> – startet {fmtDate(rec.startedAt)}. Du kan fortsatt åpne og krysse av i den.</p>
+            <button className="btn btn-em !py-2" onClick={() => dispatch(ops.activatePlan(rec.id))} data-testid="plan-activate">Gjør til aktiv plan</button>
+          </div></div>
+        )}
         <div className="max-w-[1500px] mx-auto px-4 lg:px-8 mt-5 flex flex-wrap items-center justify-center gap-3"><Tabs active="slagplan" /></div>
         <div className="max-w-[1500px] mx-auto px-4 lg:px-8 py-6 xl:pl-[18%] grid lg:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start">
           <section className="card-parch p-4 sm:p-6" data-testid="plan-main">
@@ -451,6 +504,7 @@ export function PlanPage() {
                             <span className="block text-sm text-rich italic mt-0.5">Refleksjon: {d.reflect}</span>
                           </span>
                         </label>
+                        <DayReflection planId={rec.id} dayId={d.id} value={(rec.reflections[d.id] || {}).body || ""} open={openRefl === d.id} onToggle={() => setOpenRefl(openRefl === d.id ? null : d.id)} />
                       </li>
                     );
                   })}
@@ -486,7 +540,9 @@ export function PlanPage() {
               })}
             </div>
             <button className="btn btn-gold w-full mt-5" onClick={() => nav("/hjerteanalyse/utskrift")} data-testid="plan-pdf"><Download size={18} /> Last ned som PDF</button>
-            <p className="text-ivory/60 text-xs mt-3">Fremdriften lagres i denne nettleseren.</p>
+            <p className="text-ivory/60 text-xs mt-3">{auth.isUser ? "Fremdriften lagres i kontoen din og synkroniseres mellom enhetene dine." : "Fremdriften lagres i denne nettleseren."}</p>
+            <p className="text-ivory/60 text-xs mt-1">Startet {fmtDate(rec.startedAt)}</p>
+            <OtherPlans current={rec.id} />
           </aside>
         </div>
       </div>
