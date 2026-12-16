@@ -1,6 +1,6 @@
 # Hjerteakademiet – Tazkiyah al-Nafs
 
-Et digitalt undervisningstilbud fra Dawah Teamet. Ren frontend (React), uten backend, database eller innlogging.
+Et digitalt undervisningstilbud fra Dawah Teamet. React-frontend med valgfri Google-innlogging og database via Supabase. Uten oppsett fungerer alt i gjestemodus.
 
 ## Struktur
 - `frontend/src/data/` – alt undervisningsinnhold (moduler, leksjoner, quizer, koranvers, hadither, bøker, bilder)
@@ -17,7 +17,13 @@ Et digitalt undervisningstilbud fra Dawah Teamet. Ren frontend (React), uten bac
 ## Hjerteanalyse
 Menypunktet «Hjerteanalyse» (`/#/hjerteanalyse`) gir en egenvurdering med 50 utsagn (skala 1–5 og «usikker / ikke relevant»), en personlig rapport (hjertekart, resultater, prioriterte områder, sammenhenger, refleksjonsspørsmål, anbefalinger) og en 30-dagers slagplan med avkrysning. Rapport og plan kan skrives ut, lagres som PDF eller lastes ned som HTML-fil.
 
-Svarene lagres kun i brukerens egen nettleser (localStorage) og sendes ingen steder. Det finnes ingen innlogging eller database.
+For gjester lagres svarene kun i brukerens egen nettleser og sendes ingen steder. Innloggede brukere får analysene lagret i sin egen konto, med analysehistorikk, sammenligning og flere slagplaner.
+
+## Min reise, innlogging og mentor (2.0)
+- **Min reise** (`/#/min-reise`): personlig oversikt med progresjon per modul og leksjon, testhistorikk, notatbok, bokmerker, analysehistorikk, slagplan og utvikling over tid.
+- **Innlogging** (`/#/logg-inn`) med Google via Supabase er valgfri – akademiet kan brukes fullt ut som gjest.
+- **Mentorpanel** (`/#/mentorpanel`): kun for administrator, med lesetilgang til det brukerne selv har samtykket til å dele.
+- Oppsett: `docs/SUPABASE-OPPSETT.md`. Database og sikkerhetsregler: `supabase/migrations/`. Tester: `supabase/tests/`.
 
 ## Lokal kjøring
 ```

@@ -4,10 +4,12 @@ import { getModule, pad, label } from "../data";
 import { ModuleShell } from "../components/Sidebar";
 import { Breadcrumb, NotFound } from "../components/Cards";
 import { Quiz } from "../components/Quiz";
+import { useJourney } from "../journey/JourneyProvider";
 
 export default function QuizPage() {
   const { slug } = useParams();
   const m = getModule(slug);
+  const { auth } = useJourney();
   if (!m) return <NotFound />;
   return (
     <ModuleShell current={slug} part="kunnskapstest">
@@ -20,7 +22,7 @@ export default function QuizPage() {
             <span className="flex items-center gap-2"><HelpCircle size={18} className="text-gold" /> 10 spørsmål</span>
             <span className="flex items-center gap-2"><Target size={18} className="text-gold" /> Minimum 5 riktige for å bestå</span>
           </div>
-          <p className="text-sm mt-3 text-ink/70">Testen måler forståelse av undervisningen – ikke tro, oppriktighet eller hjertets åndelige tilstand. Resultatet lagres ikke.</p>
+          <p className="text-sm mt-3 text-ink/70">Testen måler forståelse av undervisningen – ikke tro, oppriktighet eller hjertets åndelige tilstand. {auth.isUser ? "Resultatet lagres i testhistorikken din." : "Som gjest lagres resultatet bare midlertidig i denne nettleserfanen."}</p>
         </div>
         <Quiz key={slug} m={m} />
       </div>

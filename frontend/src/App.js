@@ -12,6 +12,13 @@ import Resources from "./pages/Resources";
 import About from "./pages/About";
 import { AnalysisIntro, AnalysisSurvey } from "./pages/Analysis";
 import { ReportPage, PlanPage, PrintPage } from "./pages/AnalysisReport";
+import { JourneyProvider } from "./journey/JourneyProvider";
+import Login from "./pages/Login";
+import MyJourney, { MyModules, MyTests, Bookmarks, GrowthPage } from "./pages/MyJourney";
+import Notebook from "./pages/Notebook";
+import AnalysisHistory from "./pages/AnalysisHistory";
+import Account from "./pages/Account";
+import MentorPanel from "./pages/MentorPanel";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -23,6 +30,7 @@ export default function App() {
   return (
     <HashRouter>
       <ScrollTop />
+      <JourneyProvider>
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -36,11 +44,22 @@ export default function App() {
           <Route path="/hjerteanalyse/rapport" element={<ReportPage />} />
           <Route path="/hjerteanalyse/slagplan" element={<PlanPage />} />
           <Route path="/hjerteanalyse/utskrift" element={<PrintPage />} />
+          <Route path="/hjerteanalyse/historikk" element={<AnalysisHistory />} />
+          <Route path="/logg-inn" element={<Login />} />
+          <Route path="/min-reise" element={<MyJourney />} />
+          <Route path="/min-reise/moduler" element={<MyModules />} />
+          <Route path="/min-reise/tester" element={<MyTests />} />
+          <Route path="/min-reise/notater" element={<Notebook />} />
+          <Route path="/min-reise/bokmerker" element={<Bookmarks />} />
+          <Route path="/min-reise/utvikling" element={<GrowthPage />} />
+          <Route path="/konto" element={<Account />} />
+          <Route path="/mentorpanel" element={<MentorPanel />} />
           <Route path="/ressursbank" element={<Resources />} />
           <Route path="/om" element={<About />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
+      </JourneyProvider>
     </HashRouter>
   );
 }

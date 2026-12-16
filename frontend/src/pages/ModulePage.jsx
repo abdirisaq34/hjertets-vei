@@ -5,14 +5,19 @@ import { ModuleShell } from "../components/Sidebar";
 import { Breadcrumb, TreatmentCard, QuizCta, BookRow, NotFound } from "../components/Cards";
 import { ConnectionDiagram, StagesDiagram, Diagram } from "../components/Diagrams";
 import { BOOKS } from "../data/books";
+import { BookmarkButton, ModuleProgressBadge, NoteButton } from "../components/LessonTools";
+import { useJourney } from "../journey/JourneyProvider";
+import { CheckCircle2 } from "lucide-react";
 
 export const ICONS = { BookOpen, ScrollText, Sprout, Search, HeartHandshake, Scale, Network, TrendingUp, Leaf, ClipboardCheck, Library, Heart, Layers, Sparkles, Compass };
 const H2 = ({ children }) => <h2 className="font-display text-3xl font-semibold text-em mb-4">{children}</h2>;
 
 export default function ModulePage() {
   const { slug } = useParams();
+  const { state } = useJourney();
   const m = getModule(slug);
   if (!m) return <NotFound />;
+  const doneMap = state.lessons[m.slug] || {};
   const intro = m.slug === "hjertet";
   const unit = intro ? "Leksjon" : "Del";
   return (
@@ -32,6 +37,11 @@ export default function ModulePage() {
               <Link to={`/moduler/${m.slug}/${m.parts[0].slug}`} className="btn btn-em" data-testid="module-start-button">Start første {unit.toLowerCase()} <ArrowRight size={18} /></Link>
               <Link to={`/moduler/${m.slug}/kunnskapstest`} className="btn btn-line" data-testid="module-quiz-button"><Trophy size={18} /> Kunnskapstest</Link>
             </div>
+            <div className="flex flex-wrap gap-2 mt-4 no-print">
+              <BookmarkButton path={`/moduler/${m.slug}`} title={`Modul ${pad(m.num)} – ${m.name}`} moduleId={m.slug} />
+              <NoteButton moduleId={m.slug} lessonId={null} context={`Modul ${pad(m.num)} – ${m.name} · Hele modulen`} />
+            </div>
+            <div className="max-w-sm"><ModuleProgressBadge slug={m.slug} /></div>
           </div>
         </section>
       </div>
@@ -45,7 +55,7 @@ export default function ModulePage() {
                 const I = ICONS[p.icon] || BookOpen;
                 return (
                   <Link key={p.slug} to={`/moduler/${m.slug}/${p.slug}`} className="panel p-4 flex gap-3 items-center hover:bg-white transition-colors group" data-testid={`part-card-${p.slug}`}>
-                    <I className="text-gold shrink-0" size={26} strokeWidth={1.5} />
+                    {doneMap[p.slug] ? <CheckCircle2 className="text-[#2f7a5a] shrink-0" size={26} strokeWidth={1.6} aria-label="Fullført" /> : <I className="text-gold shrink-0" size={26} strokeWidth={1.5} />}
                     <div><div className="text-xs uppercase tracking-wider text-gold">{unit} {i + 1}</div><div className="font-display text-lg font-semibold text-em leading-tight">{p.title}</div></div>
                     <ArrowRight size={16} className="ml-auto text-gold group-hover:translate-x-1 transition-transform shrink-0" />
                   </Link>
