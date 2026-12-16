@@ -12,11 +12,20 @@ med en ærlig melding.
 
 ## 2. Kjør migrasjonen
 1. Åpne **SQL Editor → New query**.
-2. Lim inn hele `supabase/migrations/20261212000000_hjerteakademi_brukersystem.sql` og kjør.
+2. Lim inn hele `supabase/migrations/20261212000000_hjerteakademi_brukersystem.sql` og trykk **Run**.
+   Forventet resultat: «Success. No rows returned». Kjør den bare én gang i et nytt prosjekt.
    (Alternativt: `supabase link` og `supabase db push` med Supabase CLI.)
-3. Migrasjonen oppretter alle tabeller, RLS-regler, triggere og legger
+3. Migrasjonen oppretter 12 tabeller, RLS-regler, triggere og legger
    administratorkontoen inn i `mentor_allowlist`. Rollen gis automatisk første gang den
    Google-kontoen logger inn (kun når e-posten er bekreftet).
+4. Migrasjonen gir selv de nødvendige API-rettighetene, og virker både med og uten
+   Supabase sin «automatiske API-tilgang til nye tabeller» (anbefalt: av).
+5. Kontroll (valgfritt), i en ny query:
+   ```sql
+   select tablename, rowsecurity from pg_tables where schemaname = 'public' order by 1;
+   select * from public.mentor_allowlist;
+   ```
+   Du skal se 12 tabeller med `rowsecurity = true`, og én rad med rollen `admin`.
 
 ## 3. Google OAuth-klient (Google Cloud Console)
 1. console.cloud.google.com → opprett et prosjekt (gratis).
@@ -63,6 +72,6 @@ med en ærlig melding.
 - Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
 
 ## Testing
-- RLS-regler (55 påstander, lokal PostgreSQL):
+- RLS-regler (55 påstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
   `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
 - Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md`.

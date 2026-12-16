@@ -373,6 +373,21 @@ create policy refl_mentor on public.plan_reflections for select to authenticated
 
 -- Anonyme besøkende (gjester) får ingen tilgang til tabellene.
 revoke all on all tables in schema public from anon;
+
+-- Eksplisitte API-rettigheter for innloggede brukere. Migrasjonen er ikke
+-- avhengig av Supabase sin automatiske API-tilgang til nye tabeller (den kan
+-- være slått av). Rettighetene åpner bare for operasjonstypen – HVILKE rader
+-- som kan leses eller endres, avgjøres av RLS-reglene over.
+grant usage on schema public to authenticated;
+grant select, insert, update         on public.mentor_consent   to authenticated;
+grant select, insert, update         on public.user_state       to authenticated;
+grant select, insert, update, delete on public.lesson_progress  to authenticated;
+grant select, insert,         delete on public.quiz_attempts    to authenticated;
+grant select, insert, update, delete on public.notes            to authenticated;
+grant select, insert, update, delete on public.bookmarks        to authenticated;
+grant select, insert,         delete on public.analyses         to authenticated;
+grant select, insert, update, delete on public.action_plans     to authenticated;
+grant select, insert, update, delete on public.plan_reflections to authenticated;
 -- Supabase gir som standard alle API-roller rett til å kjøre funksjoner.
 -- Vi fjerner alt og gir tilbake bare det som trengs.
 revoke all on all functions in schema public from anon, authenticated, public;

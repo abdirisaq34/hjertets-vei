@@ -29,7 +29,11 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 
--- Supabase gir som standard API-rollene tilgang til nye tabeller i public.
+-- Supabase kan gi API-rollene automatisk tilgang til nye tabeller i public
+-- («Automatic API access»). run.sh tester begge varianter: auto_grants=on
+-- etterligner at den er slått på, auto_grants=off at den er slått av.
+\if :auto_grants
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+\endif

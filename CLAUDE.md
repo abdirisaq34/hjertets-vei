@@ -80,7 +80,8 @@ CI=false yarn build
 - **Roller:** Administrator/mentor avgjøres i databasen (`mentor_allowlist` → `user_roles` via trigger, bare med bekreftet e-post; `is_mentor()`, `mentor_can()`). Frontend viser bare menyvalget; tilgangen håndheves av RLS. Eneste admin i v1 er eierens Google-konto (står i migrasjonen). Flere mentorer: legg til rader i `mentor_allowlist`.
 - **Samtykke:** Kategoriene `progress`, `quizzes`, `notes`, `analyses`, `plans` er av som standard. Mentoren har kun lesetilgang.
 - **Tester:**
-  - RLS (55 påstander): `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh` (lokal PostgreSQL; `00_stub_supabase.sql` etterligner Supabase og kjøres aldri i Supabase).
+  - RLS (55 påstander): `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh` (lokal PostgreSQL; kjøres både med og uten Supabase sin automatiske API-tilgang; `00_stub_supabase.sql` etterligner Supabase og kjøres aldri i Supabase).
+- **API-rettigheter:** Migrasjonen gir eksplisitte `grant`-er til `authenticated` per tabell og er ikke avhengig av automatisk API-tilgang (slått av i prosjektet `hjerteakademiet-dev`). Nye tabeller må få egne `grant`-er og RLS.
   - Skymodus gjennom appen mot PostgREST: `supabase/tests/e2e/README.md`.
 
 ## Designidentitet
