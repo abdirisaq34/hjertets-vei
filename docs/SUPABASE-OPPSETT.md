@@ -33,9 +33,13 @@ Den endrer ikke eller sletter eksisterende data.
 1. Ta gjerne en sikkerhetskopi først (Database → Backups), eller kjør i et testprosjekt.
 2. **SQL Editor → New query**: lim inn hele
    `supabase/migrations/20261223000000_muhasabah.sql` og trykk **Run**. Kjør den bare én gang.
+   Filen starter med `begin;` og slutter med `commit;`, så alt kjøres i én transaksjon:
+   ved feil rulles alt tilbake, og ingenting blir halvferdig.
 3. Den legger til kolonnen `user_state.muhasabah_consent_at` og tabellene
    `muhasabah_entries`, `muhasabah_goals` og `muhasabah_shares`, med RLS, eksplisitte
-   `grant`-er og funksjonene `muhasabah_mentors()` og `muhasabah_withdraw()`.
+   `grant`-er, triggere og funksjonene `muhasabah_mentors()`, `muhasabah_withdraw()`,
+   `muhasabah_consented()`, `muhasabah_has_consent()`, `muhasabah_lock_consent()` og
+   `muhasabah_consent_withdrawn()`.
 4. Kontroll:
    ```sql
    select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'muhasabah%';
@@ -90,11 +94,16 @@ Den endrer ikke eller sletter eksisterende data.
   atskilt fra mentorsamtykket. Bare eieren leser dem. Verken mentor- eller
   administratorrollen gir tilgang. En mentor ser bare en *ferdig* refleksjon som eleven har
   delt eksplisitt med nettopp den mentoren (`muhasabah_shares`), kun lesing. Sletting av
-  delingen, å gjøre refleksjonen om til utkast eller å miste mentorrollen stenger tilgangen
-  umiddelbart. Data er beskyttet av RLS, men ikke ende-til-ende-kryptert.
+  delingen, å gjøre refleksjonen om til utkast, å miste mentorrollen eller at eleven trekker
+  tilbake samtykket, stenger tilgangen umiddelbart. Data er beskyttet av RLS, men ikke
+  ende-til-ende-kryptert.
+- **Tilbaketrukket samtykke** sletter alle Muhāsabah-data i databasen, også når kolonnen
+  `muhasabah_consent_at` settes til `null` direkte gjennom API-et (trigger). Lagring og
+  tilbaketrekking låser i fast rekkefølge, så samtidig autolagring fra en annen fane eller
+  enhet verken overlever tilbaketrekkingen eller gir deadlock.
 - Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
 
 ## Testing
-- RLS-regler (55 + 36 Muhāsabah-påstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
+- RLS-regler (55 + 43 Muhāsabah-påstander + 15 samtidighetspåstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
   `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
 - Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md` (`cloud.e2e.mjs` og `muhasabah.e2e.mjs`).

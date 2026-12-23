@@ -14,7 +14,22 @@
 --     gir ingen automatisk tilgang til dagbøker.
 --   • Når delingen slettes, eller refleksjonen settes tilbake til utkast,
 --     stopper tilgangen umiddelbart.
+--
+-- Tilbaketrekking og samtidighet:
+--   • Settes muhasabah_consent_at til null – via muhasabah_withdraw() ELLER
+--     direkte gjennom API-et – sletter en trigger alle refleksjoner, mål og
+--     delinger i samme transaksjon.
+--   • All lagring låser brukerens rad i user_state (FOR SHARE) før noen
+--     refleksjons- eller målrad røres. Tilbaketrekking låser samme rad
+--     eksklusivt. Lagring og tilbaketrekking går derfor etter hverandre, alltid
+--     i rekkefølgen user_state → refleksjoner/mål (ingen deadlock), og en
+--     lagring som venter, avvises når samtykket er trukket tilbake.
+--
+-- Hele filen kjøres i én transaksjon (BEGIN … COMMIT) og kan limes rett inn i
+-- Supabase SQL Editor. Ved feil rulles alt tilbake.
 -- ════════════════════════════════════════════════════════════════════
+
+begin;
 
 -- ───────── Samtykke til lagring ─────────
 alter table public.user_state add column if not exists muhasabah_consent_at timestamptz;
@@ -67,15 +82,61 @@ create index muhasabah_shares_mentor_idx on public.muhasabah_shares (mentor_id);
 -- ───────── Hjelpefunksjoner ─────────
 
 -- Har innlogget bruker gitt samtykke til lagring av refleksjoner?
+-- Brukes i skrivereglene. Låser brukerens user_state-rad (FOR SHARE) til
+-- transaksjonen er ferdig, slik at en samtidig tilbaketrekking må vente – og en
+-- lagring som venter på en tilbaketrekking, ser det oppdaterte samtykket.
 create or replace function public.muhasabah_consented()
+returns boolean
+language plpgsql volatile security definer
+set search_path = public
+as $$
+declare
+  v timestamptz;
+begin
+  if auth.uid() is null then return false; end if;
+  select muhasabah_consent_at into v from public.user_state where user_id = auth.uid() for share;
+  return v is not null;
+end;
+$$;
+
+-- Har en bestemt bruker samtykke? Brukes i mentorreglene (ingen lås, bare lesing).
+create or replace function public.muhasabah_has_consent(uid uuid)
 returns boolean
 language sql stable security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.user_state
-    where user_id = auth.uid() and muhasabah_consent_at is not null
-  );
+  select exists (select 1 from public.user_state where user_id = uid and muhasabah_consent_at is not null);
+$$;
+
+-- Tar samtykkelåsen FØR noen rad i muhasabah_entries/muhasabah_goals låses
+-- (setningstrigger). Gir fast låserekkefølge user_state → rader også for
+-- upsert og PATCH, som ellers låser raden før skrivereglene sjekkes.
+create or replace function public.muhasabah_lock_consent()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null then
+    perform 1 from public.user_state where user_id = auth.uid() for share;
+  end if;
+  return null;
+end;
+$$;
+
+-- Når samtykket fjernes (fra en verdi til null), slettes alle Muhāsabah-data.
+-- Gjelder også om kolonnen oppdateres direkte gjennom API-et.
+create or replace function public.muhasabah_consent_withdrawn()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  delete from public.muhasabah_shares  where user_id = old.user_id;
+  delete from public.muhasabah_goals   where user_id = old.user_id;
+  delete from public.muhasabah_entries where user_id = old.user_id;
+  return null;
+end;
 $$;
 
 -- Er «uid» en autorisert mentor eller administrator?
@@ -107,9 +168,12 @@ set search_path = public
 as $$
 begin
   if auth.uid() is null then raise exception 'Ikke innlogget'; end if;
-  delete from public.muhasabah_goals where user_id = auth.uid();
-  delete from public.muhasabah_entries where user_id = auth.uid();
+  -- Først samtykket (låser user_state-raden; triggeren sletter dataene), deretter
+  -- en ekstra opprydding i samme låserekkefølge.
   update public.user_state set muhasabah_consent_at = null where user_id = auth.uid();
+  delete from public.muhasabah_shares  where user_id = auth.uid();
+  delete from public.muhasabah_goals   where user_id = auth.uid();
+  delete from public.muhasabah_entries where user_id = auth.uid();
 end;
 $$;
 
@@ -130,6 +194,11 @@ $$;
 create trigger muhasabah_entries_touch before update on public.muhasabah_entries for each row execute function public.touch_updated_at();
 create trigger muhasabah_goals_touch before update on public.muhasabah_goals for each row execute function public.touch_updated_at();
 create trigger muhasabah_entries_unshare after update of status on public.muhasabah_entries for each row execute function public.muhasabah_unshare_drafts();
+create trigger muhasabah_entries_lock before insert or update on public.muhasabah_entries for each statement execute function public.muhasabah_lock_consent();
+create trigger muhasabah_goals_lock   before insert or update on public.muhasabah_goals   for each statement execute function public.muhasabah_lock_consent();
+create trigger user_state_muhasabah_withdrawn after update of muhasabah_consent_at on public.user_state for each row
+  when (old.muhasabah_consent_at is not null and new.muhasabah_consent_at is null)
+  execute function public.muhasabah_consent_withdrawn();
 
 -- ════════════════════════════════════════════════════════════════════
 -- Row Level Security
@@ -150,7 +219,8 @@ create policy mu_entries_own_delete on public.muhasabah_entries for delete to au
 -- Mentor: bare ferdige refleksjoner som er delt eksplisitt med akkurat denne mentoren.
 create policy mu_entries_mentor on public.muhasabah_entries for select to authenticated
   using (
-    status = 'ferdig' and user_id <> auth.uid() and public.is_mentor() and exists (
+    status = 'ferdig' and user_id <> auth.uid() and public.is_mentor()
+    and public.muhasabah_has_consent(muhasabah_entries.user_id) and exists (
       select 1 from public.muhasabah_shares s
       where s.entry_id = muhasabah_entries.id and s.mentor_id = auth.uid() and s.user_id = muhasabah_entries.user_id
     )
@@ -168,10 +238,11 @@ create policy mu_goals_own_delete on public.muhasabah_goals for delete to authen
 
 -- Delinger: eieren oppretter og sletter; mentoren ser bare delinger til seg selv.
 create policy mu_shares_select on public.muhasabah_shares for select to authenticated
-  using (user_id = auth.uid() or (mentor_id = auth.uid() and public.is_mentor()));
+  using (user_id = auth.uid() or (mentor_id = auth.uid() and public.is_mentor() and public.muhasabah_has_consent(muhasabah_shares.user_id)));
 create policy mu_shares_insert on public.muhasabah_shares for insert to authenticated
   with check (
     user_id = auth.uid() and mentor_id <> auth.uid()
+    and public.muhasabah_consented()
     and public.is_mentor_user(mentor_id)
     and exists (
       select 1 from public.muhasabah_entries e
@@ -195,7 +266,13 @@ revoke all on function public.is_mentor_user(uuid)          from anon, authentic
 revoke all on function public.muhasabah_mentors()           from anon, authenticated, public;
 revoke all on function public.muhasabah_withdraw()          from anon, authenticated, public;
 revoke all on function public.muhasabah_unshare_drafts()    from anon, authenticated, public;
+revoke all on function public.muhasabah_has_consent(uuid)    from anon, authenticated, public;
+revoke all on function public.muhasabah_lock_consent()       from anon, authenticated, public;
+revoke all on function public.muhasabah_consent_withdrawn()  from anon, authenticated, public;
+grant execute on function public.muhasabah_has_consent(uuid) to authenticated;
 grant execute on function public.muhasabah_consented()      to authenticated;
 grant execute on function public.is_mentor_user(uuid)       to authenticated;
 grant execute on function public.muhasabah_mentors()        to authenticated;
 grant execute on function public.muhasabah_withdraw()       to authenticated;
+
+commit;

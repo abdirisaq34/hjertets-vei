@@ -106,6 +106,57 @@ select t.fails($$select * from public.muhasabah_shares$$, 'gjest har ingen tilga
 select t.fails($$select * from public.muhasabah_mentors()$$, 'gjest kan ikke hente mentorlisten');
 commit;
 
+-- ───────── Direkte tilbaketrekking gjennom API-et (uten muhasabah_withdraw) ─────────
+begin;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+update public.user_state set muhasabah_consent_at = now() where user_id = auth.uid();
+insert into public.muhasabah_entries (id, user_id, entry_date, kind, status, title)
+  values ('00000000-0000-0000-0000-00000000aa01', auth.uid(), current_date, 'fri', 'ferdig', 'Direkte');
+insert into public.muhasabah_goals (user_id, title) values (auth.uid(), 'Mål D');
+insert into public.muhasabah_shares (entry_id, mentor_id, user_id)
+  values ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000e1', auth.uid());
+-- Vanlige oppdateringer av user_state (siste leksjon, analyseutkast) skal ikke røre Muhāsabah.
+update public.user_state set last_module = 'riya', last_lesson = 'introduksjon', analysis_draft = '{"a":1}' where user_id = auth.uid();
+select t.ok((select count(*) = 1 from public.muhasabah_entries where user_id = auth.uid())
+  and (select muhasabah_consent_at is not null and last_module = 'riya' from public.user_state where user_id = auth.uid()),
+  'andre oppdateringer av user_state virker som før og sletter ingenting');
+commit;
+begin;
+select t.as_user('00000000-0000-0000-0000-0000000000e1');
+select t.ok((select count(*) = 1 from public.muhasabah_entries where id = '00000000-0000-0000-0000-00000000aa01'), 'mentor ser den delte refleksjonen før tilbaketrekking');
+commit;
+begin;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+update public.user_state set muhasabah_consent_at = null where user_id = auth.uid();
+select t.ok((select count(*) = 0 from public.muhasabah_entries where user_id = auth.uid())
+  and (select count(*) = 0 from public.muhasabah_goals where user_id = auth.uid())
+  and (select count(*) = 0 from public.muhasabah_shares where user_id = auth.uid()),
+  'direkte tilbaketrekking gjennom API-et sletter refleksjoner, mål og delinger');
+select t.fails($$insert into public.muhasabah_entries (user_id, entry_date, kind) values (auth.uid(), current_date, 'fri')$$, 'ingen ny lagring etter direkte tilbaketrekking');
+select t.fails($$insert into public.muhasabah_goals (user_id, title) values (auth.uid(), 'Nytt mål')$$, 'ingen nye mål etter direkte tilbaketrekking');
+commit;
+begin;
+select t.as_user('00000000-0000-0000-0000-0000000000e1');
+select t.ok((select count(*) = 0 from public.muhasabah_entries where user_id = '00000000-0000-0000-0000-0000000000f2')
+  and (select count(*) = 0 from public.muhasabah_shares where user_id = '00000000-0000-0000-0000-0000000000f2'),
+  'mentor mister tilgangen umiddelbart ved tilbaketrukket samtykke');
+commit;
+
+-- Ekstra sikring: selv om data skulle bli liggende uten samtykke, kan mentoren ikke lese dem.
+begin;
+update public.user_state set muhasabah_consent_at = now() where user_id = '00000000-0000-0000-0000-0000000000f2';
+insert into public.muhasabah_entries (id, user_id, entry_date, kind, status, title)
+  values ('00000000-0000-0000-0000-00000000aa02', '00000000-0000-0000-0000-0000000000f2', current_date, 'fri', 'ferdig', 'Rest');
+insert into public.muhasabah_shares (entry_id, mentor_id, user_id)
+  values ('00000000-0000-0000-0000-00000000aa02', '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f2');
+alter table public.user_state disable trigger user_state_muhasabah_withdrawn;
+update public.user_state set muhasabah_consent_at = null where user_id = '00000000-0000-0000-0000-0000000000f2';
+select t.as_user('00000000-0000-0000-0000-0000000000e1');
+select t.ok((select count(*) = 0 from public.muhasabah_entries where id = '00000000-0000-0000-0000-00000000aa02')
+  and (select count(*) = 0 from public.muhasabah_shares where entry_id = '00000000-0000-0000-0000-00000000aa02'),
+  'mentorreglene krever eierens samtykke (ekstra sikring)');
+rollback;
+
 -- ───────── Trekk tilbake samtykke til lagring ─────────
 begin;
 select t.as_user('00000000-0000-0000-0000-0000000000f1');
