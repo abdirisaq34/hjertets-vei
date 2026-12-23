@@ -1,7 +1,7 @@
 // Felles byggeklosser for «Min reise», notatboken, kontoen og mentorpanelet.
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { LayoutGrid, BookOpen, HeartPulse, CalendarCheck, NotebookPen, Bookmark, LineChart, Settings, LogOut, LogIn, Sprout, ChevronDown, CloudOff, Check, Loader2, Info, X, Award, ShieldCheck, FlaskConical } from "lucide-react";
+import { LayoutGrid, BookOpen, HeartPulse, CalendarCheck, NotebookPen, Bookmark, LineChart, Settings, LogOut, LogIn, Sprout, ChevronDown, CloudOff, Check, Loader2, Info, X, Award, ShieldCheck, FlaskConical, BookHeart } from "lucide-react";
 import { useJourney } from "../journey/JourneyProvider";
 import { MosqueSilhouette } from "./Ornaments";
 
@@ -147,6 +147,7 @@ const JNAV = [
   { to: "/min-reise/tester", label: "Mine tester", icon: Award, id: "tester" },
   { to: "/hjerteanalyse/historikk", label: "Hjerteanalyse", icon: HeartPulse, id: "analyse" },
   { to: "/hjerteanalyse/slagplan", label: "30-dagers plan", icon: CalendarCheck, id: "plan" },
+  { to: "/muhasabah", label: "Muhāsabah", icon: BookHeart, id: "muhasabah" },
   { to: "/min-reise/notater", label: "Mine notater", icon: NotebookPen, id: "notater" },
   { to: "/min-reise/bokmerker", label: "Mine bokmerker", icon: Bookmark, id: "bokmerker" },
   { to: "/min-reise/utvikling", label: "Min utvikling", icon: LineChart, id: "utvikling" },

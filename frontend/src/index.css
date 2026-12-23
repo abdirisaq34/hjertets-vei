@@ -23,10 +23,11 @@ body {
 .text-shadow { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
 
 .hdr { background: linear-gradient(180deg, #06281f, #031C17); border-bottom: 1px solid rgba(201,164,92,.5); box-shadow: 0 1px 0 rgba(232,199,127,.12), 0 10px 30px rgba(0,0,0,.35); }
-.navitem { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .45rem .85rem; border-radius: .7rem; color: #eadfc4; font-size: .8rem; border: 1px solid transparent; transition: background-color .25s, border-color .25s, color .25s; }
+.navitem { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .45rem .85rem; border-radius: .7rem; color: #eadfc4; font-size: .8rem; border: 1px solid transparent; white-space: nowrap; transition: background-color .25s, border-color .25s, color .25s; }
 .navitem svg { width: 19px; height: 19px; color: var(--champ); }
 .navitem:hover { background: rgba(201,164,92,.1); }
 .navitem.active { background: linear-gradient(180deg, rgba(232,199,127,.24), rgba(201,164,92,.06)); border-color: rgba(232,199,127,.65); color: var(--champ); }
+@media (max-width: 1439px) { .navitem { padding: .45rem .5rem; font-size: .78rem; } }
 .iconbtn { width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; border: 1px solid rgba(201,164,92,.55); color: var(--champ); transition: background-color .2s; }
 .iconbtn:hover { background: rgba(201,164,92,.16); }
 

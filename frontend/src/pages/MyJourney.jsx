@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, PlayCircle, GraduationCap, CalendarCheck, NotebookPen, HeartPulse, Bookmark, Users, Clock, ChevronLeft, ChevronRight, ArrowRight, Check, Trophy, Trash2, LineChart, Award, ChevronDown, Settings, FileText, HeartHandshake } from "lucide-react";
+import { MuhasabahJourneyCard } from "./Muhasabah";
 import { useJourney } from "../journey/JourneyProvider";
 import { stats, allProgress, moduleProgress, continueTarget, recentActivity, planView, latestAnalysis, sortedAnalyses, learningTimeline, analysisSeries, quizInfo, ops, CATALOG, CONSENT_CATS, getCatalogModule, STATUS_LABEL } from "../journey/model";
 import { analyze, fmtMean } from "../data/analysis";
@@ -226,7 +227,7 @@ export default function MyJourney() {
         <StatRow s={s} />
         <div className="grid lg:grid-cols-2 2xl:grid-cols-[1.15fr_1fr_1fr] gap-5 items-start">
           <div className="space-y-5 min-w-0"><ContinueCard s={state} /><ModulesCard s={state} /><GrowthCard s={state} /></div>
-          <div className="space-y-5 min-w-0"><AnalysisCard s={state} /><PlanCard s={state} /></div>
+          <div className="space-y-5 min-w-0"><AnalysisCard s={state} /><PlanCard s={state} /><MuhasabahJourneyCard /></div>
           <div className="space-y-5 min-w-0 lg:col-span-2 2xl:col-span-1 grid lg:grid-cols-2 2xl:grid-cols-1 gap-5 lg:space-y-0 2xl:space-y-5"><MentorCard s={state} /><div className="space-y-5"><NotesCard s={state} /><ActivityCard s={state} /></div></div>
         </div>
       </div>

@@ -27,6 +27,23 @@ med en ærlig melding.
    ```
    Du skal se 12 tabeller med `rowsecurity = true`, og én rad med rollen `admin`.
 
+### 2b. Muhāsabah (Hjerteakademiet 3.0) – ny migrasjon
+Gjelder et prosjekt der migrasjonen over allerede er kjørt (som `hjerteakademiet-dev`).
+Den endrer ikke eller sletter eksisterende data.
+1. Ta gjerne en sikkerhetskopi først (Database → Backups), eller kjør i et testprosjekt.
+2. **SQL Editor → New query**: lim inn hele
+   `supabase/migrations/20261223000000_muhasabah.sql` og trykk **Run**. Kjør den bare én gang.
+3. Den legger til kolonnen `user_state.muhasabah_consent_at` og tabellene
+   `muhasabah_entries`, `muhasabah_goals` og `muhasabah_shares`, med RLS, eksplisitte
+   `grant`-er og funksjonene `muhasabah_mentors()` og `muhasabah_withdraw()`.
+4. Kontroll:
+   ```sql
+   select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'muhasabah%';
+   ```
+   Tre tabeller med `rowsecurity = true`. Til slutt: **Advisors → Security**.
+5. Før migrasjonen er kjørt, viser appen «Muhāsabah er ennå ikke aktivert i databasen»
+   for innloggede brukere og lagrer ingenting permanent. Resten av akademiet virker som før.
+
 ## 3. Google OAuth-klient (Google Cloud Console)
 1. console.cloud.google.com → opprett et prosjekt (gratis).
 2. **APIs & Services → OAuth consent screen**: velg *External*, appnavn
@@ -69,9 +86,15 @@ med en ærlig melding.
   (`mentor_consent`). Private notater og bokmerker deles aldri. Tilbaketrukket samtykke
   virker umiddelbart.
 - Gjester lagres aldri i databasen.
+- **Muhāsabah:** refleksjoner lagres bare etter et eget samtykke (`muhasabah_consent_at`),
+  atskilt fra mentorsamtykket. Bare eieren leser dem. Verken mentor- eller
+  administratorrollen gir tilgang. En mentor ser bare en *ferdig* refleksjon som eleven har
+  delt eksplisitt med nettopp den mentoren (`muhasabah_shares`), kun lesing. Sletting av
+  delingen, å gjøre refleksjonen om til utkast eller å miste mentorrollen stenger tilgangen
+  umiddelbart. Data er beskyttet av RLS, men ikke ende-til-ende-kryptert.
 - Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
 
 ## Testing
-- RLS-regler (55 påstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
+- RLS-regler (55 + 36 Muhāsabah-påstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
   `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
-- Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md`.
+- Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md` (`cloud.e2e.mjs` og `muhasabah.e2e.mjs`).

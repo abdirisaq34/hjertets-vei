@@ -52,6 +52,8 @@ export function JourneyProvider({ children }) {
   });
   const [sync, setSync] = useState({ status: "idle", error: null });
   const [importOffer, setImportOffer] = useState(null);
+  // Øker når egne data slettes, slik at andre deler (f.eks. Muhāsabah) laster på nytt.
+  const [dataVersion, setDataVersion] = useState(0);
 
   const stateRef = useRef(state);
   const authRef = useRef(auth);
@@ -210,6 +212,7 @@ export function JourneyProvider({ children }) {
     else if (a.status === "user" && a.mode === "demo") saveDemo({ ...(loadDemo() || {}), state: emptyState() });
     else clearGuest();
     setState(emptyState());
+    setDataVersion((v) => v + 1);
   }, [sb, setState]);
 
   const removeAccount = useCallback(async () => {
@@ -239,7 +242,7 @@ export function JourneyProvider({ children }) {
   const profile = auth.profile;
   const getState = useCallback(() => stateRef.current, []);
   const value = useMemo(() => ({
-    state, getState, dispatch, dispatchMany,
+    state, getState, dispatch, dispatchMany, dataVersion,
     auth: {
       ...auth,
       isUser: auth.status === "user",
@@ -252,7 +255,7 @@ export function JourneyProvider({ children }) {
     sync, signIn, signInDemo, signOut,
     importOffer, acceptImport, declineImport,
     wipeData, removeAccount, exportData, loadMentor,
-  }), [state, getState, dispatch, dispatchMany, auth, profile, sync, signIn, signInDemo, signOut, importOffer, acceptImport, declineImport, wipeData, removeAccount, exportData, loadMentor]);
+  }), [state, getState, dispatch, dispatchMany, dataVersion, auth, profile, sync, signIn, signInDemo, signOut, importOffer, acceptImport, declineImport, wipeData, removeAccount, exportData, loadMentor]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -13,6 +13,7 @@ Prosjektkontekst og faste beslutninger for videreutvikling. Les dette før du en
 - **Git:** Arbeid på en `claude/*`-branch, og lag Pull Request mot `main`. Push aldri direkte til `main`, og merge aldri selv.
 - **Tjenester:** Ikke aktiver betalte tjenester, og ikke publiser offentlig.
 - **Hjerteakademiet 2.0** (Google-innlogging, Supabase-database, «Min reise», notatbok, analysehistorikk, mentorsamtykke og mentorpanel) er implementert – se «Brukersystem» nedenfor.
+- **Hjerteakademiet 3.0 – Muhāsabah** er implementert på branchen `claude/muhasabah` – se «Muhāsabah» nedenfor.
 - **Utenfor omfang (skal ikke bygges):** chat/meldinger/video mellom mentor og elev, CMS for innhold, språkvelger/oversettelser, administrasjon av flere mentorer i UI.
 
 ## Arkitektur
@@ -34,7 +35,7 @@ Prosjektkontekst og faste beslutninger for videreutvikling. Les dette før du en
 ```bash
 cd frontend && yarn install
 yarn start                                  # http://localhost:3000
-CI=true yarn test --watchAll=false src/data src/journey # analysemotoren + reise-modellen
+CI=true yarn test --watchAll=false src/data src/journey src/muhasabah # analysemotoren, reise- og muhāsabah-modellen
 CI=false yarn build
 ```
 - **`yarn install` kan feile** fordi `@emergentbase/overlay` og `@emergentbase/visual-edits` (devDependencies) lastes fra `assets.emergent.sh`. Den adressen er blokkert i skymiljøet.
@@ -84,6 +85,32 @@ CI=false yarn build
   - Skymodus gjennom appen mot PostgREST: `supabase/tests/e2e/README.md`.
 - **API-rettigheter:** Migrasjonen gir eksplisitte `grant`-er til `authenticated` per tabell og er ikke avhengig av automatisk API-tilgang (slått av i prosjektet `hjerteakademiet-dev`). Nye tabeller må få egne `grant`-er og RLS.
 
+## Muhāsabah (Hjerteakademiet 3.0)
+- **Formål:** Praktisk selvrefleksjon med håp, ansvar, takknemlighet, tawbah og gradvis forbedring. Verktøyet vurderer **aldri** tro, iman, spiritualitet eller hjertets tilstand, og stiller ingen diagnose. Ingen poeng, streaks, rangering, belønninger eller røde «tapte» dager. Ingen ekstern AI.
+- **Ruter:** `/muhasabah` (oversikt + hero), `/om`, `/dagens` (`?id`, `?dato`, `?modus=kort|grundig|fri`), `/dagbok` (`?id`), `/kalender` (`?dag`), `/ukentlig` (`?uke`), `/mal`. Alle ligger under `/muhasabah`. Menyvalg i hovedmenyen og i Min reise, og et kort på Min reise-oversikten.
+- **Filer:**
+  - `data/muhasabah.js`: innhold (10 områder med spørsmålene eieren ga, 5 korte og 7 ukentlige spørsmål, nafs-modellen, nafs-kort og intro). Sykdomskortene bygges fra eksisterende moduldata (`intro`, `selfQ`, kurer).
+  - `muhasabah/model.js`: rene operasjoner og selektorer. Testene ligger i `model.test.js`.
+  - `muhasabah/store.js` (gjest/demo/Supabase), `muhasabah/MuhasabahProvider.jsx`, `muhasabah/demo.js` (fiktive data).
+  - `components/Muhasabah.jsx` og `pages/Muhasabah.jsx` + `pages/MuhasabahReflect.jsx`.
+- **Moduser:** Kort (5 spørsmål), Grundig (10 områder, nafs-modellen Situasjon → Impuls → Mitt valg → Lærdom → Neste handling med flere situasjoner, sykdomskort, opptil 3 intensjoner som blir daglige mål for neste dag når refleksjonen fullføres) og Fri. Alle spørsmål er frivillige, og utkast autolagres.
+- **Slagplanen:** `PlanFocus` leser aktiv plan via `planView` (ingen kopi av data, ingen endring i algoritmen). Muhāsabah virker uten hjerteanalyse.
+- **Lagring:**
+  - *Gjest:* bare `sessionStorage` (`hjerteakademi:muhasabah:gjest:v1`), aldri `localStorage` eller databasen. Ved innlogging tilbys overføring, men først etter samtykke.
+  - *Innlogget:* lagres bare etter **eget samtykke** (`user_state.muhasabah_consent_at`), atskilt fra mentorsamtykket. Uten samtykke finnes teksten bare i minnet. Tilbaketrekking (`muhasabah_withdraw()`) sletter alle refleksjoner, mål og delinger.
+  - *Demo:* `sessionStorage` `hjerteakademi:muhasabah:demo:v1`.
+  - Ved utlogging eller kontobytte tømmes tilstanden og gjeste- og demonøklene.
+  - Mangler migrasjonen i skyen, vises «ikke aktivert i databasen», og ingenting lagres permanent.
+- **Mentordeling:** Eleven kan dele én bestemt **ferdig** refleksjon med én autorisert mentor (`muhasabah_shares`). Dialogen viser hvilken refleksjon og hvilket innhold som deles, hvilken mentor som får tilgang (navn, aldri e-post), at tilgangen er kun lesing, og at delingen kan trekkes tilbake. Den sier også at innhold som allerede er lest eller kopiert, ikke kan hentes tilbake. Mentorpanelet har fanen «Muhāsabah (delt)».
+- **Database:** `supabase/migrations/20261223000000_muhasabah.sql`.
+  - Tabeller: `muhasabah_entries`, `muhasabah_goals`, `muhasabah_shares`, pluss kolonnen `user_state.muhasabah_consent_at`.
+  - RLS: bare eieren. Skriving krever samtykke. Mentoren kan bare `select` en delt, ferdig refleksjon, og bare mens rollen og delingen finnes. Administratorrollen gir ingen tilgang. Anon har ingen tilgang. Utkast mister delingen automatisk (trigger).
+  - Eksplisitte `grant`-er.
+- **Tester:**
+  - `supabase/tests/02_muhasabah_rls_test.sql` (36 påstander, kjøres av `run.sh`).
+  - `supabase/tests/e2e/muhasabah.e2e.mjs` (68 påstander gjennom appen og direkte mot API-et).
+- **Må kontrolleres faglig:** den norske betydningsgjengivelsen av Koranen 59:18 i `data/muhasabah.js` (`Q59_18`), som ikke fantes i `sources.js` fra før. Det gjelder også de nye pedagogiske tekstene i `INTRO`, i områdenes `lead` og i `NAFS_CARDS.d`. Ingen hadither er brukt.
+
 ## Prosjektstatus (per 23.12.2026)
 - **GitHub:** Hjerteakademiet 2.0 er merget til `main` (PR #3, `fcbccc2`, 16.12.2026). Repoet er **offentlig**.
 - **Supabase:** Prosjektet `hjerteakademiet-dev` (gratisplan, automatisk API-tilgang av, automatisk RLS på). Migrasjonen i `supabase/migrations/` er den eneste databaseendringen. Endringer gjort direkte i Supabase-dashbordet må også legges inn som en ny migrasjonsfil.
@@ -91,6 +118,7 @@ CI=false yarn build
 - **Implementert:** alt i «Hjerteanalysen» og «Brukersystem» over. Det gjelder gjestemodus, Google-innlogging, Min reise, progresjon, testhistorikk, notatbok, bokmerker, analysehistorikk, flere slagplaner med refleksjoner, mentorsamtykke, mentorpanel og kontoinnstillinger.
 - **Automatiske tester:** Siste kjøring 23.12.2026.
   - Jest: 14/14 består.
+  - På `claude/muhasabah` (23.12.2026): Jest 24/24, RLS 55 + 36 påstander i begge modi, skytest 55/55, Muhāsabah-e2e 68/68 og produksjonsbygg uten advarsler.
   - RLS: 55 påstander består, både med og uten automatisk API-tilgang.
   - Skymodus e2e mot PostgREST: 55/55 består.
   - Produksjonsbygg: kompilerer.
@@ -105,7 +133,8 @@ CI=false yarn build
 5. **Testhemmeligheten** i `supabase/tests/e2e/` er en lokal testverdi og ikke en ekte nøkkel.
 
 ## Neste fase
-- **Muhāsabah:** Startes på en ny `claude/*`-branch fra oppdatert `main`.
+- **Muhāsabah** er implementert på `claude/muhasabah` (PR mot `main`). Migrasjonen `20261223000000_muhasabah.sql` må kjøres manuelt i Supabase SQL Editor etter godkjenning (se `docs/SUPABASE-OPPSETT.md`, 2b).
+- Senere: engelske og somaliske oversettelser.
 
 ## Designidentitet
 - **Farger:** Mørk smaragd `#062C24` og `#031C17`, gull `#C9A45C` og `#E8C77F`, krem `#FAF3E4` og `#F3E8D2`. Tokens finnes i `tailwind.config.js` og `index.css`.
