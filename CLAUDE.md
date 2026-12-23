@@ -81,8 +81,31 @@ CI=false yarn build
 - **Samtykke:** Kategoriene `progress`, `quizzes`, `notes`, `analyses`, `plans` er av som standard. Mentoren har kun lesetilgang.
 - **Tester:**
   - RLS (55 påstander): `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh` (lokal PostgreSQL; kjøres både med og uten Supabase sin automatiske API-tilgang; `00_stub_supabase.sql` etterligner Supabase og kjøres aldri i Supabase).
-- **API-rettigheter:** Migrasjonen gir eksplisitte `grant`-er til `authenticated` per tabell og er ikke avhengig av automatisk API-tilgang (slått av i prosjektet `hjerteakademiet-dev`). Nye tabeller må få egne `grant`-er og RLS.
   - Skymodus gjennom appen mot PostgREST: `supabase/tests/e2e/README.md`.
+- **API-rettigheter:** Migrasjonen gir eksplisitte `grant`-er til `authenticated` per tabell og er ikke avhengig av automatisk API-tilgang (slått av i prosjektet `hjerteakademiet-dev`). Nye tabeller må få egne `grant`-er og RLS.
+
+## Prosjektstatus (per 23.12.2026)
+- **GitHub:** Hjerteakademiet 2.0 er merget til `main` (PR #3, `fcbccc2`, 16.12.2026). Repoet er **offentlig**.
+- **Supabase:** Prosjektet `hjerteakademiet-dev` (gratisplan, automatisk API-tilgang av, automatisk RLS på). Migrasjonen i `supabase/migrations/` er den eneste databaseendringen. Endringer gjort direkte i Supabase-dashbordet må også legges inn som en ny migrasjonsfil.
+- **Netlify:** Eieren har en fungerende utviklingsversjon. Byggeinnstillinger og miljøvariabler ligger i Netlify, ikke i repoet (ingen `netlify.toml`). Hvilken commit som er publisert, kan bare kontrolleres i Netlify under «Deploys».
+- **Implementert:** alt i «Hjerteanalysen» og «Brukersystem» over. Det gjelder gjestemodus, Google-innlogging, Min reise, progresjon, testhistorikk, notatbok, bokmerker, analysehistorikk, flere slagplaner med refleksjoner, mentorsamtykke, mentorpanel og kontoinnstillinger.
+- **Automatiske tester:** Siste kjøring 23.12.2026.
+  - Jest: 14/14 består.
+  - RLS: 55 påstander består, både med og uten automatisk API-tilgang.
+  - Skymodus e2e mot PostgREST: 55/55 består.
+  - Produksjonsbygg: kompilerer.
+  - Gjest- og demotestene i nettleseren (Playwright) ligger utenfor repoet. En ustabil notatsjekk skyldtes testen, som skrev før det nye notatet var tegnet opp. Testen venter nå på det tomme notatet og består 12/12.
+- **Manuelle tester:** Eierens manuelle tester mot Netlify og `hjerteakademiet-dev`, for eksempel ekte Google-innlogging, er ikke dokumentert her ennå. Før dem inn når de er gjennomført.
+
+## Gjenværende sikkerhetsoppgaver
+1. **Offentlig repo:** Eierens e-post står i migrasjonen og i `supabase/tests/01_rls_test.sql`, og historikken inneholder Emergents gamle `.env`-filer og PostHog-nøkkelen. `.env`-filene har bare `localhost` uten passord og en forhåndsvisningsadresse, og PostHog-nøkkelen er en offentlig klientnøkkel. Vurder å gjøre repoet privat. Eventuell sletting fra historikken krever omskriving og avtale med eieren.
+2. **Supabase:** Bekreft at migrasjonen med eksplisitte `grant`-er (commit `562d904`) er den som er kjørt, og gå gjennom «Advisors → Security».
+3. **Netlify:** Bare `REACT_APP_SUPABASE_URL` og `REACT_APP_SUPABASE_ANON_KEY` skal være satt. `REACT_APP_DEMO_MODE` skal aldri settes der. Netlify-adressen må stå i Supabase sine redirect-URL-er og i Googles «Authorized JavaScript origins».
+4. **Google OAuth:** Samtykkeskjermen står i «Testing» til appen skal brukes av andre. Client secret skal bare ligge i Supabase.
+5. **Testhemmeligheten** i `supabase/tests/e2e/` er en lokal testverdi og ikke en ekte nøkkel.
+
+## Neste fase
+- **Muhāsabah:** Startes på en ny `claude/*`-branch fra oppdatert `main`.
 
 ## Designidentitet
 - **Farger:** Mørk smaragd `#062C24` og `#031C17`, gull `#C9A45C` og `#E8C77F`, krem `#FAF3E4` og `#F3E8D2`. Tokens finnes i `tailwind.config.js` og `index.css`.
