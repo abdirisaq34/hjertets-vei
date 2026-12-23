@@ -29,13 +29,28 @@ med en ærlig melding.
 
 ### 2b. Muhāsabah (Hjerteakademiet 3.0) – ny migrasjon
 Gjelder et prosjekt der migrasjonen over allerede er kjørt (som `hjerteakademiet-dev`).
-Den endrer ikke eller sletter eksisterende data.
+Muhāsabah består av **to migrasjonsfiler som kjøres i denne rekkefølgen**. Ingen av dem
+endrer eller sletter eksisterende data, og begge starter med `begin;` og slutter med
+`commit;`. Lim inn hver fil hel i **SQL Editor → New query** og trykk **Run**. Ved feil rulles
+hele filen tilbake.
+
+| Fil | Innhold | Kjøres |
+|---|---|---|
+| `20261223000000_muhasabah.sql` | tabeller, kolonne, RLS, funksjoner (første versjon) | én gang |
+| `20261223120000_muhasabah_samtykke_samtidighet.sql` | sletting ved tilbaketrukket samtykke (også direkte via API-et), fast låserekkefølge mot samtidig lagring, samtykkekrav i mentorreglene | etter den første; trygg å kjøre flere ganger |
+
+**Oppgraderingsvei:**
+- *Ny installasjon:* kjør begge filene, i rekkefølge.
+- *Prosjekt der første fil allerede er kjørt* (som `hjerteakademiet-dev`): kjør bare den andre.
+- Den første filen skal ikke kjøres på nytt (den feiler da med «already exists» og rulles
+  tilbake uten skade). Begge veier gir nøyaktig samme databaseskjema; dette er testet ved å
+  sammenligne `pg_dump --schema-only`.
+- Endringer i Muhāsabah-databasen legges alltid i en **ny** migrasjonsfil med senere
+  tidsstempel. En fil som er kjørt i et prosjekt, endres ikke.
+
 1. Ta gjerne en sikkerhetskopi først (Database → Backups), eller kjør i et testprosjekt.
-2. **SQL Editor → New query**: lim inn hele
-   `supabase/migrations/20261223000000_muhasabah.sql` og trykk **Run**. Kjør den bare én gang.
-   Filen starter med `begin;` og slutter med `commit;`, så alt kjøres i én transaksjon:
-   ved feil rulles alt tilbake, og ingenting blir halvferdig.
-3. Den legger til kolonnen `user_state.muhasabah_consent_at` og tabellene
+2. Kjør filene som beskrevet over.
+3. Til sammen legger de til kolonnen `user_state.muhasabah_consent_at` og tabellene
    `muhasabah_entries`, `muhasabah_goals` og `muhasabah_shares`, med RLS, eksplisitte
    `grant`-er, triggere og funksjonene `muhasabah_mentors()`, `muhasabah_withdraw()`,
    `muhasabah_consented()`, `muhasabah_has_consent()`, `muhasabah_lock_consent()` og
@@ -44,7 +59,12 @@ Den endrer ikke eller sletter eksisterende data.
    ```sql
    select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'muhasabah%';
    ```
-   Tre tabeller med `rowsecurity = true`. Til slutt: **Advisors → Security**.
+   Tre tabeller med `rowsecurity = true`. Sjekk også at oppgraderingen er kjørt:
+   ```sql
+   select count(*) from pg_trigger where not tgisinternal and tgname in
+     ('muhasabah_entries_lock', 'muhasabah_goals_lock', 'user_state_muhasabah_withdrawn');
+   ```
+   Skal gi `3`. Til slutt: **Advisors → Security**.
 5. Før migrasjonen er kjørt, viser appen «Muhāsabah er ennå ikke aktivert i databasen»
    for innloggede brukere og lagrer ingenting permanent. Resten av akademiet virker som før.
 

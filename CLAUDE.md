@@ -102,12 +102,12 @@ CI=false yarn build
   - Ved utlogging eller kontobytte tømmes tilstanden og gjeste- og demonøklene.
   - Mangler migrasjonen i skyen, vises «ikke aktivert i databasen», og ingenting lagres permanent.
 - **Mentordeling:** Eleven kan dele én bestemt **ferdig** refleksjon med én autorisert mentor (`muhasabah_shares`). Dialogen viser hvilken refleksjon og hvilket innhold som deles, hvilken mentor som får tilgang (navn, aldri e-post), at tilgangen er kun lesing, og at delingen kan trekkes tilbake. Den sier også at innhold som allerede er lest eller kopiert, ikke kan hentes tilbake. Mentorpanelet har fanen «Muhāsabah (delt)».
-- **Database:** `supabase/migrations/20261223000000_muhasabah.sql`.
+- **Database:** `supabase/migrations/20261223000000_muhasabah.sql` (første versjon, kjørt i `hjerteakademiet-dev`) + `20261223120000_muhasabah_samtykke_samtidighet.sql` (rettelsene under; idempotent). Nye installasjoner kjører begge i rekkefølge; dev-prosjektet bare den andre. Begge veier gir identisk skjema (testet med `pg_dump`). **En migrasjonsfil som er kjørt, endres aldri – nye endringer får ny fil.**
   - Tabeller: `muhasabah_entries`, `muhasabah_goals`, `muhasabah_shares`, pluss kolonnen `user_state.muhasabah_consent_at`.
   - RLS: bare eieren. Skriving krever samtykke. Mentoren kan bare `select` en delt, ferdig refleksjon, og bare mens rollen, delingen og eierens samtykke finnes. Administratorrollen gir ingen tilgang. Anon har ingen tilgang. Utkast mister delingen automatisk (trigger).
   - **Tilbaketrekking:** Settes `muhasabah_consent_at` til `null` – via `muhasabah_withdraw()` eller direkte gjennom API-et – sletter triggeren `user_state_muhasabah_withdrawn` alle refleksjoner, mål og delinger i samme transaksjon.
   - **Samtidighet:** All lagring tar en `FOR SHARE`-lås på brukerens `user_state`-rad (setningstrigger `muhasabah_lock_consent` + `muhasabah_consented()`) før noen refleksjons- eller målrad låses. Tilbaketrekking låser samme rad eksklusivt. Fast låserekkefølge `user_state` → rader gir ingen deadlock, og lagring som venter på en tilbaketrekking, avvises.
-  - Filen har `begin;`/`commit;` og kan limes rett inn i Supabase SQL Editor.
+  - Begge filene har `begin;`/`commit;` og kan limes rett inn i Supabase SQL Editor.
   - Eksplisitte `grant`-er.
 - **Tester:**
   - `supabase/tests/02_muhasabah_rls_test.sql` (43 påstander) og `supabase/tests/03_muhasabah_concurrency.sh` (15 påstander med samtidige økter: tilbaketrekking mot autolagring fra flere faner, deadlock-kontroll). Begge kjøres av `run.sh`.
@@ -122,6 +122,7 @@ CI=false yarn build
 - **Automatiske tester:** Siste kjøring 23.12.2026.
   - Jest: 14/14 består.
   - På `claude/muhasabah` (23.12.2026): Jest 24/24, RLS 55 + 36 påstander i begge modi, skytest 55/55, Muhāsabah-e2e 68/68 og produksjonsbygg uten advarsler.
+  - Oppgraderingsvei (23.12.2026): gammel fil + oppgradering gir identisk skjema som den rettede versjonen, eksisterende data er uendret, og oppgraderingen kan kjøres to ganger. `run.sh` (som kjører filene i rekkefølge): RLS 55, Muhāsabah-RLS 43 og samtidighet 15, alle bestått i begge modi.
   - Etter rettingen av tilbaketrekking og samtidighet (23.12.2026): Muhāsabah-RLS 43/43 og samtidighet 15/15 i begge modi, RLS 55/55 og Muhāsabah-e2e 68/68. Samtidighetstesten feiler mot den gamle versjonen (`9aa3204`).
   - RLS: 55 påstander består, både med og uten automatisk API-tilgang.
   - Skymodus e2e mot PostgREST: 55/55 består.
@@ -137,7 +138,7 @@ CI=false yarn build
 5. **Testhemmeligheten** i `supabase/tests/e2e/` er en lokal testverdi og ikke en ekte nøkkel.
 
 ## Neste fase
-- **Muhāsabah** er implementert på `claude/muhasabah` (PR mot `main`). Migrasjonen `20261223000000_muhasabah.sql` må kjøres manuelt i Supabase SQL Editor etter godkjenning (se `docs/SUPABASE-OPPSETT.md`, 2b).
+- **Muhāsabah** er implementert på `claude/muhasabah` (PR mot `main`). Første Muhāsabah-migrasjon er kjørt i `hjerteakademiet-dev` (23.12.2026, versjonen fra `9aa3204`). Oppgraderingen `20261223120000_muhasabah_samtykke_samtidighet.sql` må kjøres manuelt i Supabase SQL Editor etter godkjenning (se `docs/SUPABASE-OPPSETT.md`, 2b).
 - Senere: engelske og somaliske oversettelser.
 
 ## Designidentitet
