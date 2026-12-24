@@ -1,0 +1,15 @@
+export const program = {
+  partN: "Qaybta {n}",
+  title: "Cudurrada qalbiga iyo daahirintiisa",
+  lead: "Kow iyo toban cutub oo saddex qaybood ah: aasaas qoto dheer, toban cutub oo madax-bannaan oo ku saabsan cudurrada qalbiga, iyo soddon qaybood oo daaweyn ah oo loogu talagalay isbeddel la taaban karo. Wax walba si bilaash ah ayaa loo heli karaa.",
+  s1: "Aasaaska – Qalbiga iyo Tazkiyah al-Nafs",
+  s1_d: "Cutubka hordhaca ah wuxuu sharxayaa muhiimadda qalbiga, daahirinta nafta iyo saddexda xaaladood ee nafta. Waa aasaaska inta kale ee akadeemiyada.",
+  s2: "Tobanka cudur ee qalbiga",
+  s2_d: "Cudur kasta oo qalbiga ah wuxuu leeyahay cutub u gaar ah oo ka kooban saddex iyo toban qaybood oo waxbarasho ah iyo imtixaan aqooneed oo lagu soo gunaanado. Xulashadani waa xulasho waxbarasho oo akadeemiyada – ma aha kala-saarid dhammaystiran ama mid guud ahaan la isku raacay.",
+  common: "Qaab-dhismeed guud",
+  structure: ["Hordhac iyo qeexid", "Maxay Qur'aanka iyo xadiisku sheegayaan?", "Sababaha iyo xididdada", "Calaamadaha iyo astaamaha", "Sideen ugu garan karaa naftayda?", "Cawaaqibta", "Xiriirka la leh cudurrada kale ee qalbiga", "Sida cudurku u kori karo", "Daawada 1", "Daawada 2", "Daawada 3", "Soo koobid iyo milicsi", "Ilaha iyo akhris dheeraad ah"],
+  finalQuiz: "+ Imtixaan aqooneed oo lagu soo gunaanado (10 su'aalood, 5 sax ah si loo gudbo)",
+  s3: "Daaweyn iyo safarka socda – 30 daawo",
+  s3_d: "Saddexda daawo ee cutub kasta waa habayn waxbarasho oo aqoon ku salaysan ilaha – ma aha sheegasho ah in caalim qadiimi ahi uu go'aamiyey saddex daawo oo keliya. Daawo kastaa waxay wax ka qabanaysaa xidid gaar ah oo cudurka ka mid ah.",
+  cure: "Daawada {n} – {title}",
+};

@@ -1,0 +1,15 @@
+export const program = {
+  partN: "Del {n}",
+  title: "Hjertets sykdommer og renselse",
+  lead: "Elleve moduler i tre deler: et grundig fundament, ti selvstendige moduler om hjertesykdommer og tretti behandlingsdeler for praktisk endring. Alt er fritt tilgjengelig.",
+  s1: "Grunnlaget – Hjertet og Tazkiyah al-Nafs",
+  s1_d: "Introduksjonsmodulen forklarer hjertets betydning, renselsen av sjelen og de tre tilstandene til nafs. Den er fundamentet for resten av akademiet.",
+  s2: "De ti hjertesykdommene",
+  s2_d: "Hver hjertesykdom har sin egen modul med tretten undervisningsdeler og en avsluttende kunnskapstest. Utvalget er akademiets pedagogiske utvalg – ikke en uttømmende eller universelt fastsatt klassifisering.",
+  common: "Felles struktur",
+  structure: ["Introduksjon og definisjon", "Hva sier Koranen og hadith?", "Årsaker og røtter", "Tegn og kjennetegn", "Hvordan kan jeg kjenne det igjen hos meg selv?", "Konsekvenser", "Sammenheng med andre hjertesykdommer", "Hvordan sykdommen kan utvikle seg", "Kur 1", "Kur 2", "Kur 3", "Oppsummering og refleksjon", "Kilder og videre lesning"],
+  finalQuiz: "+ Avsluttende kunnskapstest (10 spørsmål, 5 riktige for å bestå)",
+  s3: "Behandling og videre reise – 30 kurer",
+  s3_d: "De tre kurene i hver modul er en pedagogisk organisering av kildebasert kunnskap – ikke en påstand om at en klassisk lærd har fastsatt nøyaktig tre kurer. Hver kur retter seg mot en bestemt rot i sykdommen.",
+  cure: "Kur {n} – {title}",
+};

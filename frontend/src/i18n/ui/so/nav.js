@@ -1,0 +1,15 @@
+export const nav = {
+  home: "Bogga hore",
+  program: "Barnaamijka waxbarashada",
+  modules: "Cutubyada",
+  analysis: "Falanqaynta qalbiga",
+  muhasabah: "Muhāsabah",
+  journey: "Safarkayga",
+  resources: "Kaydka ilaha",
+  about: "Ku saabsan akadeemiyada",
+  mentor: "Bogga lataliyaha",
+  login: "Gal",
+  logout: "Ka bax",
+  notebook: "Buugga qoraalladayda",
+  account: "Dejinta akoonka",
+};

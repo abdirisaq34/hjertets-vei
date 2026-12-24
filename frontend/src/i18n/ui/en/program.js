@@ -1,0 +1,15 @@
+export const program = {
+  partN: "Part {n}",
+  title: "The diseases of the heart and its purification",
+  lead: "Eleven modules in three parts: a thorough foundation, ten stand-alone modules on the diseases of the heart and thirty treatment sections for practical change. Everything is freely available.",
+  s1: "The foundation – The heart and Tazkiyah al-Nafs",
+  s1_d: "The introductory module explains the significance of the heart, the purification of the soul and the three states of the nafs. It is the foundation for the rest of the academy.",
+  s2: "The ten diseases of the heart",
+  s2_d: "Each disease of the heart has its own module with thirteen teaching sections and a concluding knowledge test. The selection is the academy's pedagogical choice – not an exhaustive or universally established classification.",
+  common: "Common structure",
+  structure: ["Introduction and definition", "What do the Qur'an and hadith say?", "Causes and roots", "Signs and characteristics", "How can I recognise it in myself?", "Consequences", "Connection with other diseases of the heart", "How the disease can develop", "Cure 1", "Cure 2", "Cure 3", "Summary and reflection", "Sources and further reading"],
+  finalQuiz: "+ Concluding knowledge test (10 questions, 5 correct to pass)",
+  s3: "Treatment and the journey ahead – 30 cures",
+  s3_d: "The three cures in each module are a pedagogical arrangement of source-based knowledge – not a claim that a classical scholar established exactly three cures. Each cure addresses a particular root of the disease.",
+  cure: "Cure {n} – {title}",
+};

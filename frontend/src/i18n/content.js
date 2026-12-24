@@ -5,7 +5,7 @@ import { MODULE_META } from "../data/meta";
 import { MODULE01 } from "../data/module01";
 import { DISEASES, NB_STRUCTURE, buildDataset, collectRefs, EDGES, isLinked, MODULES, getModule, DISEASE_MODULES, searchAll, label, pad } from "../data";
 import { QURAN, HADITH } from "../data/sources";
-import { BOOKS } from "../data/books";
+import { BOOKS, BOOK_LIST } from "../data/books";
 import { mergeLocalized } from "./merge";
 import { CONTENT_EN } from "./content/en";
 import { CONTENT_SO } from "./content/so";
@@ -14,7 +14,7 @@ export const TRANSLATIONS = { en: CONTENT_EN, so: CONTENT_SO };
 
 const NB_SET = {
   MODULES, getModule, DISEASE_MODULES, searchAll, label, pad, // samme objekter som data/index.js
-  QURAN, HADITH, BOOKS, collectRefs, EDGES, isLinked, lang: "nb",
+  QURAN, HADITH, BOOKS, BOOK_LIST, collectRefs, EDGES, isLinked, lang: "nb",
 };
 
 // Norsk original, sortert etter de språkuavhengige nøklene, i samme form som oversettelsene.
@@ -47,6 +47,7 @@ function build(lang) {
     QURAN: Object.fromEntries(Object.entries(QURAN).map(([k, v]) => [k, { ...v, ...quran[k] }])),
     HADITH: Object.fromEntries(Object.entries(HADITH).map(([k, v]) => [k, { ...v, ...hadith[k] }])),
     BOOKS: Object.fromEntries(Object.entries(BOOKS).map(([k, v]) => [k, { ...v, ...books[k] }])),
+    BOOK_LIST: BOOK_LIST.map((b) => ({ ...b, ...books[b.key] })),
     collectRefs, EDGES, isLinked, lang,
   };
 }
