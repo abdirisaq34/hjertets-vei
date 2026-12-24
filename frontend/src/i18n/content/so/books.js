@@ -1,0 +1,7 @@
+// Bangiga ilaha (so). Cinwaannada, magacyada qorayaasha iyo xiriiriyeyaasha PDF-ka lama beddelin; sharraxaadda oo keliya ayaa la turjumay.
+export const BOOKS = {
+  refinement: { title: "The Refinement of Character", author: "Imam Ibn Qudamah al-Maqdisi", desc: "Daabacaad Ingiriisi ah oo la xiriirta shaqada Ibn Qudaamah ee ku saabsan akhlaaqda iyo sifooyinka gudaha. Buuggu wuxuu ka hadlaa sida sifooyinka xun loo aqoonsan karo loona beddeli karo akhlaaq wanaagsan iyadoo loo marayo aqoon, tababar iyo is-xakameyn." },
+  discipline: { title: "Discipline: The Path to Spiritual Growth", author: "Imam Ibn Qudamah al-Maqdisi", desc: "Isha ugu muhiimsan ee akadeemiyada ee waxbarashada cudurrada qalbiga iyo hababka daaweynta. Dhaqanka qadiimiga ah ee buuggu ka tirsan yahay wuxuu ka hadlaa cudurrada sida riya, kibr, ujb, hasad iyo jacaylka maqaamka, wuxuuna sharxaa xididdadooda iyo daawadooda labadaba." },
+  inner: { title: "The Inner Secrets of Worship", author: "Imam Ibn Qudamah al-Maqdisi", desc: "Ku saabsan dhinaca gudaha ee cibaadada: sida salaadda, soonka, sadaqada iyo akhriska Qur'aanku nolol u yeeshaan marka qalbigu joogo oo niyaddu daacad tahay." },
+  purification: { title: "Purification of the Soul", author: "Loo nisbeeyey Imam Ibn Qudamah al-Maqdisi (sida uu sheegayo magaca faylka)", desc: "Ku saabsan nadiifinta nafta, is-xisaabinta iyo jidka loo maro qalbi nool. Fiiro gaar ah: waxaa jira dhowr buug oo Ingiriisi ah oo cinwaankan leh, nisbaynta qoraagana waa in lagu hubiyaa daabacaadda PDF-ka laftigeeda." },
+};

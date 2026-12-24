@@ -4,17 +4,20 @@ import { Link, NavLink } from "react-router-dom";
 import { LayoutGrid, BookOpen, HeartPulse, CalendarCheck, NotebookPen, Bookmark, LineChart, Settings, LogOut, LogIn, Sprout, ChevronDown, CloudOff, Check, Loader2, Info, X, Award, ShieldCheck, FlaskConical, BookHeart } from "lucide-react";
 import { useJourney } from "../journey/JourneyProvider";
 import { MosqueSilhouette } from "./Ornaments";
+import { useI18n } from "../i18n";
+import { t as tr, fmtDate as fmtD, errText } from "../i18n/core";
 
 // ───────── Datoformat ─────────
-export const fmtDate = (iso, opts = { day: "numeric", month: "long", year: "numeric" }) => (iso ? new Date(iso).toLocaleDateString("nb-NO", opts) : "");
-export const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString("nb-NO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+// Datoer vises etter valgt språk (nb-NO, en-GB, so-SO).
+export const fmtDate = (iso, opts = { day: "numeric", month: "long", year: "numeric" }) => (iso ? fmtD(iso, opts) : "");
+export const fmtDateTime = (iso) => (iso ? fmtD(iso, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 export function relDay(iso) {
   if (!iso) return "";
   const d = new Date(iso), t = new Date();
   const days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  if (days <= 0) return "I dag";
-  if (days === 1) return "I går";
-  if (days < 7) return `For ${days} dager siden`;
+  if (days <= 0) return tr("time.today");
+  if (days === 1) return tr("time.yesterday");
+  if (days < 7) return tr("time.daysAgo", { n: days });
   return fmtDate(iso, { day: "numeric", month: "short", year: "numeric" });
 }
 
@@ -37,7 +40,8 @@ export function Bar({ value, tone = "em", className = "", label }) {
 }
 
 export function StatusPill({ status }) {
-  const map = { fullfort: ["Fullført", "bg-[#2f7a5a] text-ivory border-[#2f7a5a]"], pagar: ["Påbegynt", "bg-champ/50 text-em border-gold"], "ikke-startet": ["Ikke startet", "bg-white/60 text-ink/70 border-gold/40"] };
+  const { t } = useI18n();
+  const map = { fullfort: [t("model.status_fullfort"), "bg-[#2f7a5a] text-ivory border-[#2f7a5a]"], pagar: [t("model.status_pagar"), "bg-champ/50 text-em border-gold"], "ikke-startet": [t("model.status_ikke_startet"), "bg-white/60 text-ink/70 border-gold/40"] };
   const [l, c] = map[status] || map["ikke-startet"];
   return <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border whitespace-nowrap ${c}`}>{status === "fullfort" && <Check size={12} />}{l}</span>;
 }
@@ -86,32 +90,35 @@ export function Empty({ icon: I = Info, title, children, action }) {
 // ───────── Gjest, synkronisering og demo ─────────
 export function GuestNotice({ compact, className = "" }) {
   const { auth, canLogin } = useJourney();
+  const { t } = useI18n();
   if (!auth.isGuest) return null;
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-xl border border-gold/50 bg-[#f7eedb] ${compact ? "px-3 py-2 text-sm" : "p-4"} ${className}`} data-testid="guest-notice">
       <Info className="text-gold shrink-0" size={18} />
-      <p className="flex-1 min-w-[12rem] text-ink/85">Du bruker akademiet som <b>gjest</b>. Fremgang og notater lagres bare midlertidig i denne nettleserfanen.{canLogin ? " Logg inn med Google for å bevare den og fortsette på andre enheter." : ""}</p>
-      {canLogin && <Link to="/logg-inn" className="btn btn-em !py-1.5 !px-4 text-sm" data-testid="guest-notice-login"><LogIn size={16} /> Logg inn</Link>}
+      <p className="flex-1 min-w-[12rem] text-ink/85">{t("journey.guestA")} <b>{t("journey.guestB")}</b>{t("journey.guestC")}{canLogin ? ` ${t("journey.guestD")}` : ""}</p>
+      {canLogin && <Link to="/logg-inn" className="btn btn-em !py-1.5 !px-4 text-sm" data-testid="guest-notice-login"><LogIn size={16} /> {t("nav.login")}</Link>}
     </div>
   );
 }
 
 export function SyncStatus({ className = "" }) {
   const { sync, auth } = useJourney();
+  const { t } = useI18n();
   if (!auth.isUser) return null;
-  if (auth.mode === "demo") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`}><FlaskConical size={13} /> Demodata</span>;
-  if (sync.status === "error") return <span className={`text-xs text-[#f3b48a] inline-flex items-center gap-1 ${className}`} role="status"><CloudOff size={13} /> {sync.error}</span>;
-  if (sync.status === "saving") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Loader2 size={13} className="animate-spin" /> Lagrer …</span>;
-  return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Check size={13} /> Lagret i kontoen</span>;
+  if (auth.mode === "demo") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`}><FlaskConical size={13} /> {t("journey.demoData")}</span>;
+  if (sync.status === "error") return <span className={`text-xs text-[#f3b48a] inline-flex items-center gap-1 ${className}`} role="status"><CloudOff size={13} /> {errText(sync.error)}</span>;
+  if (sync.status === "saving") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Loader2 size={13} className="animate-spin" /> {t("notes.saving")}</span>;
+  return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Check size={13} /> {t("journey.savedAccount")}</span>;
 }
 
 export function DemoBanner() {
   const { demo, auth } = useJourney();
+  const { t } = useI18n();
   if (!demo) return null;
   return (
     <div className="bg-[#8a5a2c] text-ivory text-center text-xs sm:text-sm px-3 py-1.5" role="note" data-testid="demo-banner">
       <FlaskConical size={14} className="inline -mt-0.5 mr-1" />
-      <b>Demonstrasjonsmodus</b> – kun for forhåndsvisning. Innloggingen er simulert, alle brukere og data er fiktive, og ingenting sendes til en database.{auth.isUser ? ` Innlogget som ${auth.profile.name}.` : ""}
+      <b>{t("journey.demoTitle")}</b> {t("journey.demoText")}{auth.isUser ? ` ${t("journey.demoAs", { name: auth.profile.name })}` : ""}
     </div>
   );
 }
@@ -119,21 +126,22 @@ export function DemoBanner() {
 // Tilbud om å overføre midlertidig gjestedata til kontoen etter innlogging.
 export function ImportDialog() {
   const { importOffer: o, acceptImport, declineImport } = useJourney();
+  const { t } = useI18n();
   if (!o) return null;
   const parts = [
-    o.lessons && `${o.lessons} fullførte leksjoner`, o.quizzes && `${o.quizzes} testforsøk`, o.notes && `${o.notes} notater`,
-    o.bookmarks && `${o.bookmarks} bokmerker`, o.analyses && `${o.analyses} hjerteanalyse${o.analyses > 1 ? "r" : ""} med slagplan`, o.draft && "en påbegynt hjerteanalyse",
+    o.lessons && t("journey.impLessons", { n: o.lessons }), o.quizzes && t("journey.impQuizzes", { n: o.quizzes }), o.notes && t("journey.impNotes", { n: o.notes }),
+    o.bookmarks && t("journey.impBookmarks", { n: o.bookmarks }), o.analyses && t("journey.impAnalyses", { n: o.analyses }), o.draft && t("journey.impDraft"),
   ].filter(Boolean);
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="import-title" data-testid="import-dialog">
       <div className="card-parch max-w-lg w-full p-6 sm:p-8">
         <Sprout className="text-gold" size={34} strokeWidth={1.4} />
-        <h2 id="import-title" className="font-display text-3xl text-em mt-2">Ta med deg fremgangen din?</h2>
-        <p className="mt-2 text-ink/85">Som gjest har du i denne nettleseren: {parts.join(", ")}. Vil du overføre dette til kontoen din, slik at det lagres permanent og synkroniseres mellom enhetene dine?</p>
-        <p className="text-sm text-rich mt-2">Ingenting i kontoen din blir overskrevet. En slagplan du allerede har i kontoen, forblir aktiv.</p>
+        <h2 id="import-title" className="font-display text-3xl text-em mt-2">{t("journey.impTitle")}</h2>
+        <p className="mt-2 text-ink/85">{t("journey.impText", { items: parts.join(", ") })}</p>
+        <p className="text-sm text-rich mt-2">{t("journey.impNote")}</p>
         <div className="flex flex-wrap gap-3 mt-5">
-          <button className="btn btn-gold" onClick={acceptImport} data-testid="import-accept">Overfør til kontoen min</button>
-          <button className="btn btn-line" onClick={declineImport} data-testid="import-decline">Ikke nå</button>
+          <button className="btn btn-gold" onClick={acceptImport} data-testid="import-accept">{t("journey.impAccept")}</button>
+          <button className="btn btn-line" onClick={declineImport} data-testid="import-decline">{t("journey.notNow")}</button>
         </div>
       </div>
     </div>
@@ -142,45 +150,48 @@ export function ImportDialog() {
 
 // ───────── «Min reise»-skall med sidemeny (referansebilde 3) ─────────
 const JNAV = [
-  { to: "/min-reise", label: "Oversikt", icon: LayoutGrid, end: true, id: "oversikt" },
-  { to: "/min-reise/moduler", label: "Mine moduler", icon: BookOpen, id: "moduler" },
-  { to: "/min-reise/tester", label: "Mine tester", icon: Award, id: "tester" },
-  { to: "/hjerteanalyse/historikk", label: "Hjerteanalyse", icon: HeartPulse, id: "analyse" },
-  { to: "/hjerteanalyse/slagplan", label: "30-dagers plan", icon: CalendarCheck, id: "plan" },
-  { to: "/muhasabah", label: "Muhāsabah", icon: BookHeart, id: "muhasabah" },
-  { to: "/min-reise/notater", label: "Mine notater", icon: NotebookPen, id: "notater" },
-  { to: "/min-reise/bokmerker", label: "Mine bokmerker", icon: Bookmark, id: "bokmerker" },
-  { to: "/min-reise/utvikling", label: "Min utvikling", icon: LineChart, id: "utvikling" },
+  { to: "/min-reise", lk: "journey.navOverview", icon: LayoutGrid, end: true, id: "oversikt" },
+  { to: "/min-reise/moduler", lk: "journey.navModules", icon: BookOpen, id: "moduler" },
+  { to: "/min-reise/tester", lk: "journey.navTests", icon: Award, id: "tester" },
+  { to: "/hjerteanalyse/historikk", lk: "nav.analysis", icon: HeartPulse, id: "analyse" },
+  { to: "/hjerteanalyse/slagplan", lk: "journey.navPlan", icon: CalendarCheck, id: "plan" },
+  { to: "/muhasabah", lk: "nav.muhasabah", icon: BookHeart, id: "muhasabah" },
+  { to: "/min-reise/notater", lk: "journey.navNotes", icon: NotebookPen, id: "notater" },
+  { to: "/min-reise/bokmerker", lk: "journey.navBookmarks", icon: Bookmark, id: "bokmerker" },
+  { to: "/min-reise/utvikling", lk: "journey.navGrowth", icon: LineChart, id: "utvikling" },
 ];
 
 export function JourneyNav({ onPick }) {
   const { auth, signOut } = useJourney();
+  const { t } = useI18n();
   const item = ({ isActive }) => `flex items-center gap-3 px-4 py-2.5 rounded-full text-[.97rem] transition-colors ${isActive ? "bg-[linear-gradient(180deg,#F3DCA0,#D9B66C)] text-em font-semibold" : "text-ivory/90 hover:bg-gold/15"}`;
   return (
-    <nav aria-label="Min reise" className="space-y-1">
-      {JNAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onPick} className={item} data-testid={`journey-nav-${n.id}`}><n.icon size={18} className="shrink-0" />{n.label}</NavLink>)}
+    <nav aria-label={t("nav.journey")} className="space-y-1">
+      {JNAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onPick} className={item} data-testid={`journey-nav-${n.id}`}><n.icon size={18} className="shrink-0" />{t(n.lk)}</NavLink>)}
       <div className="goldline !my-3" />
-      {auth.isMentor && <NavLink to="/mentorpanel" onClick={onPick} className={item} data-testid="journey-nav-mentor"><ShieldCheck size={18} />Mentorpanel</NavLink>}
-      <NavLink to="/konto" onClick={onPick} className={item} data-testid="journey-nav-konto"><Settings size={18} />Kontoinnstillinger</NavLink>
+      {auth.isMentor && <NavLink to="/mentorpanel" onClick={onPick} className={item} data-testid="journey-nav-mentor"><ShieldCheck size={18} />{t("nav.mentor")}</NavLink>}
+      <NavLink to="/konto" onClick={onPick} className={item} data-testid="journey-nav-konto"><Settings size={18} />{t("nav.account")}</NavLink>
       {auth.isUser
-        ? <button onClick={() => { if (onPick) onPick(); signOut(); }} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-ivory/90 hover:bg-gold/15" data-testid="journey-nav-logout"><LogOut size={18} />Logg ut</button>
-        : <NavLink to="/logg-inn" onClick={onPick} className={item} data-testid="journey-nav-login"><LogIn size={18} />Logg inn</NavLink>}
+        ? <button onClick={() => { if (onPick) onPick(); signOut(); }} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-ivory/90 hover:bg-gold/15" data-testid="journey-nav-logout"><LogOut size={18} />{t("nav.logout")}</button>
+        : <NavLink to="/logg-inn" onClick={onPick} className={item} data-testid="journey-nav-login"><LogIn size={18} />{t("nav.login")}</NavLink>}
     </nav>
   );
 }
 
-export function JourneyShell({ children, title, eyebrow = "Min personlige reise", sub, actions }) {
+export function JourneyShell({ children, title, eyebrow: eyebrowProp, sub, actions }) {
   const [open, setOpen] = useState(false);
+  const { t } = useI18n();
+  const eyebrow = eyebrowProp === undefined ? t("journey.eyebrow") : eyebrowProp;
   useEffect(() => { document.body.style.overflow = ""; }, []);
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-6 flex flex-col lg:flex-row gap-6" data-testid="journey-shell">
       <aside className="lg:w-[250px] shrink-0 no-print">
         <button className="lg:hidden w-full btn btn-ghost justify-between" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="journey-menu-toggle">
-          <span className="flex items-center gap-2"><Sprout size={18} /> Min reise – meny</span>{open ? <X size={18} /> : <ChevronDown size={18} />}
+          <span className="flex items-center gap-2"><Sprout size={18} /> {t("journey.menu")}</span>{open ? <X size={18} /> : <ChevronDown size={18} />}
         </button>
         <div className={`${open ? "block" : "hidden"} lg:block sidebar-panel mt-3 lg:mt-0 lg:sticky lg:top-24 overflow-hidden`}>
           <div className="p-4">
-            <div className="flex items-center gap-2 px-2 pb-3"><Sprout className="text-champ" size={26} strokeWidth={1.5} /><span className="font-display text-3xl text-champ">Min reise</span></div>
+            <div className="flex items-center gap-2 px-2 pb-3"><Sprout className="text-champ" size={26} strokeWidth={1.5} /><span className="font-display text-3xl text-champ">{t("nav.journey")}</span></div>
             <JourneyNav onPick={() => setOpen(false)} />
             <div className="hidden lg:block mt-6 text-center opacity-90"><MosqueSilhouette className="w-full" /></div>
           </div>

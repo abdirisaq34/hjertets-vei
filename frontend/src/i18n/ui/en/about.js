@@ -1,0 +1,17 @@
+export const about = {
+  imgAlt: "Mosque silhouetted against the evening sky",
+  title: "The Dawah Team's Heart Academy",
+  p1: "The Dawah Team's Heart Academy is a digital learning resource from the Dawah Team. Its purpose is to give a thorough and accessible understanding of the heart in Islam, the purification of the soul, the three states of the nafs and ten diseases of the heart – with their causes, signs, consequences and methods of treatment.",
+  h1: "Why the heart?",
+  p2: "Islam unites the inner and the outer. Prayer, fasting and good deeds are central, but their value is bound up with the heart from which they spring. The Qur'an describes the sound heart as the only thing that will benefit on the Day of Judgement, and the Prophet ﷺ taught that the state of the heart shapes the whole person.",
+  h2: "Purification of the soul",
+  p3: "Tazkiyah al-nafs means both cleansing away what harms – such as arrogance, envy and the wish to be seen – and allowing good qualities such as sincerity, humility, gratitude and generosity to grow. It is a lifelong process, carried by knowledge, worship, remembrance of Allah and honest self-examination.",
+  h3: "Knowledge that leads to action",
+  p4: "Knowledge of the heart is not meant to become a theoretical subject or a tool for judging others. It should lead to practical improvement of character, intentions and worship. That is why each module ends with reflection questions, concrete exercises and a realistic plan of action.",
+  h4: "The classical source basis",
+  p5: "The teaching is based on the Qur'an and authentic hadiths, and draws its structure and insight from the classical tradition of Imam Ibn Qudamah al-Maqdisi (d. 620 AH), especially the work Mukhtasar Minhaj al-Qasidin, which is itself an abridgement of Ibn al-Jawzi's reworking of al-Ghazali's Ihya' 'Ulum ad-Din. Four English book editions make up the academy's library.",
+  p6: "The texts are original teaching texts written in Norwegian; this English version is a translation of them. We distinguish between source texts (the Qur'an and hadith), classical perspectives and modern pedagogical examples. The academy does not invent quotations, page numbers or grades of authenticity; where something should be checked more closely, this is marked.",
+  h5: "Important to know",
+  p7: "The Heart Academy is a learning resource and does not replace qualified Islamic guidance. The content has not received formal approval from scholars and should undergo expert review before official publication. Questions about personal matters should be raised with an imam or another knowledgeable and trustworthy person.",
+  seeProgram: "See the study programme",
+};

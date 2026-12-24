@@ -1,0 +1,15 @@
+export const muprov = {
+  laster_label: "Fetching your reflections …",
+  gjest_label: "Temporary in this tab",
+  gjest_detail: "As a guest, your reflections are stored only in this browser tab and disappear when the tab is closed. Nothing is sent to the database. Export your reflections if you want to keep them.",
+  demo_label: "Demo data",
+  demo_detail: "Demonstration mode: fictional reflections that exist only in this tab.",
+  minne_label: "Not stored",
+  minne_detail: "You are logged in, but have not given consent to storing reflections. What you write exists only until you reload the page or log out.",
+  sky_label: "Stored privately in your account",
+  sky_detail: "Your reflections are stored in your account in the Heart Academy's database (Supabase) and are protected by access rules, so that only you can read them. They are not end-to-end encrypted. The mentor sees only a reflection you share yourself.",
+  utilgjengelig_label: "Not activated",
+  utilgjengelig_detail: "Muhāsabah has not yet been activated in the database. What you write is not stored permanently until the administrator has run the database update.",
+  loadError: "We could not fetch your reflections. Check your internet connection and reload the page.",
+  saveError: "The change has not been saved yet. We will try again automatically.",
+};

@@ -1,0 +1,25 @@
+// Fixed headings and notes in the disease modules (en). Same keys as NB_STRUCTURE in data/index.js.
+export const STRUCTURE = {
+  parts: {
+    introduksjon: "Introduction and definition",
+    "koran-og-hadith": "What do the Qur'an and hadith say?",
+    arsaker: "Causes and roots",
+    kjennetegn: "Signs and characteristics",
+    selvrefleksjon: "How can I recognise it in myself?",
+    konsekvenser: "Consequences",
+    sammenhenger: "Connection with other diseases of the heart",
+    utvikling: "How the disease can develop",
+    oppsummering: "Summary and reflection",
+    kilder: "Sources and further reading",
+  },
+  cure: "Cure {n} – {t}",
+  exercises: "Concrete exercises",
+  plan: "Realistic action plan",
+  selfNote: "In Islam, self-reflection should lead to improvement and hope, not to paralysing doubt. A passing thought or an unwanted feeling is not the same as a disease of the heart. The Prophet ﷺ said that Allah has forgiven his ummah what the soul whispers, as long as one does not act on it or speak of it (Sahih al-Bukhari 5269, Sahih Muslim 127). If reflection leads to persistent anxiety, obsessive thoughts or strong feelings of guilt, it is wise to speak with a knowledgeable and trustworthy person – and, if needed, with a health professional.",
+  linksNote: "The connections describe possible tendencies, not inevitable courses of development. A person who struggles with one of these diseases will not necessarily develop the others.",
+  searchModule: "Module {n}: {label}",
+  searchOverview: "Module overview",
+  searchSub: "Module {n} · {label} · {kind} {i}",
+  lesson: "Lesson",
+  part: "Part",
+};

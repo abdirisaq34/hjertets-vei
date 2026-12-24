@@ -1,0 +1,15 @@
+export const nav = {
+  home: "Hjem",
+  program: "Studieprogram",
+  modules: "Moduler",
+  analysis: "Hjerteanalyse",
+  muhasabah: "Muhāsabah",
+  journey: "Min reise",
+  resources: "Ressursbank",
+  about: "Om akademiet",
+  mentor: "Mentorpanel",
+  login: "Logg inn",
+  logout: "Logg ut",
+  notebook: "Min notatbok",
+  account: "Kontoinnstillinger",
+};

@@ -14,7 +14,8 @@ Prosjektkontekst og faste beslutninger for videreutvikling. Les dette før du en
 - **Tjenester:** Ikke aktiver betalte tjenester, og ikke publiser offentlig.
 - **Hjerteakademiet 2.0** (Google-innlogging, Supabase-database, «Min reise», notatbok, analysehistorikk, mentorsamtykke og mentorpanel) er implementert – se «Brukersystem» nedenfor.
 - **Hjerteakademiet 3.0 – Muhāsabah** er implementert på branchen `claude/muhasabah` – se «Muhāsabah» nedenfor.
-- **Utenfor omfang (skal ikke bygges):** chat/meldinger/video mellom mentor og elev, CMS for innhold, språkvelger/oversettelser, administrasjon av flere mentorer i UI.
+- **Hjerteakademiet 4.0 – flerspråklig** (nb/en/so) er implementert på `claude/focused-sagan-8wnihn` – se «Flerspråklighet» nedenfor.
+- **Utenfor omfang (skal ikke bygges):** chat/meldinger/video mellom mentor og elev, CMS for innhold, administrasjon av flere mentorer i UI.
 
 ## Arkitektur
 - **Frontend:** React 19 med Create React App og craco, Tailwind og `HashRouter`. Adressene har formen `/#/moduler`.
@@ -35,7 +36,8 @@ Prosjektkontekst og faste beslutninger for videreutvikling. Les dette før du en
 ```bash
 cd frontend && yarn install
 yarn start                                  # http://localhost:3000
-CI=true yarn test --watchAll=false src/data src/journey src/muhasabah # analysemotoren, reise- og muhāsabah-modellen
+CI=true yarn test --watchAll=false src/i18n src/data src/journey src/muhasabah # i18n, analysemotoren, reise- og muhāsabah-modellen
+yarn i18n:sjekk                             # oversettelsesdekning → docs/I18N-DEKNING.md
 CI=false yarn build
 ```
 - **`yarn install` kan feile** fordi `@emergentbase/overlay` og `@emergentbase/visual-edits` (devDependencies) lastes fra `assets.emergent.sh`. Den adressen er blokkert i skymiljøet.
@@ -122,6 +124,7 @@ CI=false yarn build
 - **Implementert:** alt i «Hjerteanalysen» og «Brukersystem» over. Det gjelder gjestemodus, Google-innlogging, Min reise, progresjon, testhistorikk, notatbok, bokmerker, analysehistorikk, flere slagplaner med refleksjoner, mentorsamtykke, mentorpanel og kontoinnstillinger.
 - **Automatiske tester:** Siste kjøring 23.12.2026.
   - Jest: 14/14 består.
+  - Flerspråklig (24.12.2026, `claude/focused-sagan-8wnihn`): Jest 37/37, oversettelsesdekning 100 % (en og so), produksjonsbygg uten advarsler, og Playwright-gjennomgang av alle ruter og 151 modulsider på en/so uten norsk tekst eller sidefeil.
   - På `claude/muhasabah` (23.12.2026): Jest 24/24, RLS 55 + 36 påstander i begge modi, skytest 55/55, Muhāsabah-e2e 68/68 og produksjonsbygg uten advarsler.
   - Personvernretting (24.12.2026): Muhāsabah-RLS 52/52 og samtidighet 15/15 i begge modi, RLS 55/55, Muhāsabah-e2e 68/68, idempotent og uten dataendring.
   - Oppgraderingsvei (23.12.2026): gammel fil + oppgradering gir identisk skjema som den rettede versjonen, eksisterende data er uendret, og oppgraderingen kan kjøres to ganger. `run.sh` (som kjører filene i rekkefølge): RLS 55, Muhāsabah-RLS 43 og samtidighet 15, alle bestått i begge modi.
@@ -142,7 +145,20 @@ CI=false yarn build
 ## Neste fase
 - **Muhāsabah** er implementert på `claude/muhasabah` (PR mot `main`). Første Muhāsabah-migrasjon er kjørt i `hjerteakademiet-dev` (23.12.2026, versjonen fra `9aa3204`). Oppgraderingen `20261223120000_muhasabah_samtykke_samtidighet.sql` er også kjørt der (bekreftet 23.12.2026: radantall uendret, 3/3 tabeller med RLS, 12 regler, 3 sikkerhetstriggere, anon uten kjøretilgang). Personvernrettingen `20261224000000_muhasabah_samtykke_personvern.sql` må kjøres manuelt etter godkjenning (se `docs/SUPABASE-OPPSETT.md`, 2b).
 - **Security Advisor (hjerteakademiet-dev, 23.12.2026):** 0 feil. Etter personvernrettingen gjenstår bare aksepterte advarsler: SECURITY DEFINER på `delete_my_account`, `is_mentor`, `is_mentor_user`, `mentor_can`, `muhasabah_consented`, `muhasabah_has_consent` og `muhasabah_mentors` (nødvendige for RLS, fast `search_path`, ingen anon-tilgang, svarer bare om egne data eller bevisst offentlig mentorliste), og «Leaked Password Protection» (gjelder bare e-post/passord; e-postinnlogging skal være av).
-- Senere: engelske og somaliske oversettelser.
+- Engelsk og somalisk er oversatt (4.0, se «Flerspråklighet»). Gjenstår: menneskelig språklig og faglig kvalitetssikring.
+
+## Flerspråklighet (Hjerteakademiet 4.0)
+- **Språk:** `nb` (original, standard), `en` (britisk engelsk) og `so` (standard somali), begge oversatt direkte fra norsk. Ingen betalte API-er og ingen ekstern AI i appen.
+- **Kjerne:** `frontend/src/i18n/` (egen kjerne, ingen nye avhengigheter). `core.js` (`t`, flertall, `fmtDate`/`fmtNum` via `Intl`, `errText`), `index.js` (`useI18n`, `useContent`), `merge.js`, `content.js`, `check.js`.
+- **Språkvalg:** `localStorage` `hjerteakademi:sprak:v1`. **Ikke gi nøkkelen nytt navn.** Språkvelgeren (`components/LanguageSwitcher.jsx`) bytter bare visningen; adresse, tilstand, utkast og data beholdes. `<html lang>` oppdateres.
+- **Tekster:** Grensesnitt i `i18n/ui/<språk>/<navnerom>.js`. Innhold i `i18n/content/<språk>/` speiler `data/` (`meta`, `structure`, `module01`, `diseases/<slug>.js`, `sources`, `books`, `analysis`, `muhasabah`). `null` betyr at blokken hentes uendret fra originalen.
+- **Fletting:** Struktur, ID-er, slugger, riktige svar, tall, lenker, arabisk tekst, sure-/vers-/hadithnummer, rapportører og grader hentes **alltid** fra den norske originalen. Norsk utdata er byte-identisk med før.
+- **Analysen:** `data/analysis.js` er uendret; beregningen kjøres på originalen og bare teksten oversettes etterpå. Identiske svar gir identiske resultater på alle språk (testet).
+- **Brukertekst** (notater, refleksjoner, mål, dagbok, demodata) oversettes aldri.
+- **Manglende oversettelse:** norsk fallback i produksjon, feil i utvikling/test. `yarn i18n:sjekk` skriver `docs/I18N-DEKNING.md`; `I18N_FULL=1` krever 100 % (per 24.12.2026: 3 435/3 435 på begge språk).
+- **Koranen:** Engelske og somaliske gjengivelser er betydningsgjengivelser laget for akademiet og merkes «ikke en autoritativ koranoversettelse».
+- **Dokumenter:** `docs/I18N-FREMDRIFT.md` (arkitektur og status), `docs/I18N-KVALITETSSIKRING.md` (hva som må kontrolleres, terminologi nb/en/so/ar), `docs/I18N-DEKNING.md` (generert).
+- **Ingen databaseendringer** i 4.0.
 
 ## Designidentitet
 - **Farger:** Mørk smaragd `#062C24` og `#031C17`, gull `#C9A45C` og `#E8C77F`, krem `#FAF3E4` og `#F3E8D2`. Tokens finnes i `tailwind.config.js` og `index.css`.

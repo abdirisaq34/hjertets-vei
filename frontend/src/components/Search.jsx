@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X, ArrowRight } from "lucide-react";
-import { searchAll } from "../data";
+import { useI18n, useContent } from "../i18n";
 
 export function SearchOverlay({ onClose }) {
   const [q, setQ] = useState("");
   const nav = useNavigate();
-  const res = useMemo(() => searchAll(q), [q]);
+  const { t } = useI18n();
+  const { searchAll } = useContent();
+  const res = useMemo(() => searchAll(q), [q, searchAll]);
   useEffect(() => {
     const f = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", f);
@@ -18,12 +20,12 @@ export function SearchOverlay({ onClose }) {
       <div className="card-parch max-w-2xl mx-auto p-5 reveal" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-gold/40 pb-3">
           <Search className="text-rich" size={20} />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk i moduler, temaer og leksjoner …" className="flex-1 bg-transparent outline-none text-lg font-display placeholder:text-rich/50" data-testid="search-input" />
-          <button onClick={onClose} aria-label="Lukk søk" className="text-rich" data-testid="search-close-button"><X size={20} /></button>
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search.placeholder")} aria-label={t("search.placeholder")} className="flex-1 bg-transparent outline-none text-lg font-display placeholder:text-rich/50" data-testid="search-input" />
+          <button onClick={onClose} aria-label={t("search.close")} className="text-rich" data-testid="search-close-button"><X size={20} /></button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto mt-3 space-y-2" data-testid="search-results">
-          {q && !res.length && <p className="text-rich/70 py-6 text-center">Ingen treff for «{q}». Prøv et annet ord, for eksempel «ikhlas», «misunnelse» eller «nafs».</p>}
-          {!q && <p className="text-rich/70 py-4 text-sm">Skriv et ord for å søke i alle elleve moduler og deres undervisningsdeler.</p>}
+          {q && !res.length && <p className="text-rich/70 py-6 text-center">{t("search.none", { q })}</p>}
+          {!q && <p className="text-rich/70 py-4 text-sm">{t("search.hint")}</p>}
           {res.map((r, i) => (
             <button key={r.to} onClick={() => go(r.to)} className="w-full text-left panel p-3 hover:bg-white transition-colors flex gap-3 items-start" data-testid={`search-result-${i}`}>
               <div className="flex-1 min-w-0">

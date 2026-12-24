@@ -1,0 +1,17 @@
+export const about = {
+  imgAlt: "Masaajid hooskiisa oo ka muuqda samada fiidkii",
+  title: "Akadeemiyada Qalbiga ee Kooxda Dacwada",
+  p1: "Akadeemiyada Qalbiga ee Kooxda Dacwada waa adeeg waxbarasho oo dijitaal ah oo ay bixiso Kooxda Dacwada. Ujeeddadeedu waa in la bixiyo faham qoto dheer oo la heli karo oo ku saabsan qalbiga Islaamka, daahirinta nafta, saddexda xaaladood ee nafta iyo toban cudur oo qalbiga ah – sababahooda, calaamadahooda, cawaaqibtooda iyo hababka daaweyntooda.",
+  h1: "Maxaa qalbiga loo doortay?",
+  p2: "Islaamku wuxuu isku xiraa gudaha iyo dibadda. Salaadda, soonka iyo camalada wanaagsan waa udub-dhexaad, laakiin qiimahoodu wuxuu ku xiran yahay qalbiga ay ka soo burqanayaan. Qur'aanku wuxuu qalbiga nabadda qaba ku tilmaamay inuu yahay waxa keliya ee wax tari doona Maalinta Qiyaamaha, Nabiga ﷺ-na wuxuu baray in xaaladda qalbigu ay saamayn ku leedahay qofka oo dhan.",
+  h2: "Daahirinta nafta",
+  p3: "Tazkiyah al-nafs waxay ka dhigan tahay labadaba: in laga nadiifiyo waxa waxyeellada leh – sida kibirka, xasadka iyo jeclaanshaha in la arko – iyo in loo oggolaado sifooyin wanaagsan sida daacadnimada, is-hoosaysiinta, mahadnaqa iyo deeqsinimada inay koraan. Waa hab nolosha oo dhan socda, oo ay wadaan aqoon, cibaado, xusidda Allah iyo is-xisaabin daacad ah.",
+  h3: "Aqoon horseedda ficil",
+  p4: "Aqoonta qalbiga looma jeedo inay noqoto cilmi aragtiyeed ama qalab lagu xukumo dadka kale. Waa inay horseeddaa horumar la taaban karo oo ku yimaada akhlaaqda, niyadaha iyo cibaadada. Sidaas darteed cutub kasta wuxuu ku dhammaadaa su'aalo milicsi, layliyo la taaban karo iyo qorshe ficil oo macquul ah.",
+  h4: "Saldhigga ilaha qadiimiga ah",
+  p5: "Waxbarashadu waxay ku salaysan tahay Qur'aanka iyo axaadiis saxiix ah, waxayna qaab-dhismeedka iyo aragtida ka soo qaadataa dhaqanka qadiimiga ah ee Imaam Ibn Qudaamah al-Maqdisi (d. 620 H), gaar ahaan kitaabka Mukhtasar Minhaj al-Qasidin, kaas oo laftiisu soo koobid u ah dib-u-habaynta Ibn al-Jawzi ee kitaabka al-Ghazali, Ihya' 'Ulum ad-Din. Afar daabacaadood oo kutub Ingiriisi ah ayaa ka kooban maktabadda akadeemiyada.",
+  p6: "Qoraalladu waa qoraallo waxbarasho oo asal ahaan af Noorweeji lagu qoray; nuqulkan Soomaaliga ahi waa turjumaaddooda. Waxaan kala saarnaa qoraallada ilaha (Qur'aanka iyo xadiiska), aragtiyaha qadiimiga ah iyo tusaalooyinka waxbarasho ee casriga ah. Akadeemiyadu ma been-abuurto xigasho, lambarro bog ama darajooyinka saxnaanta; meesha wax u baahan yihiin in si dhow loo hubiyo, waa la calaamadeeyey.",
+  h5: "Waxa muhiim ah in la ogaado",
+  p7: "Akadeemiyada Qalbigu waa il waxbarasho mana beddesho hanuun Islaami ah oo xirfad leh. Waxa ku jira weli ma helin oggolaansho rasmi ah oo culimo, waana in la marsiiyo hubin aqooneed ka hor daabacaad rasmi ah. Su'aalaha arrimaha shakhsiga ah waa in la weydiiyo imaam ama qof kale oo aqoon leh oo la aamini karo.",
+  seeProgram: "Arag barnaamijka waxbarashada",
+};

@@ -1,0 +1,16 @@
+export const mu = {
+  kind_kort: "Muhāsabah gaaban",
+  kind_grundig: "Muhāsabah qoto dheer",
+  kind_fri: "Milicsi xor ah",
+  kind_ukentlig: "Muhāsabah toddobaadle ah",
+  status_utkast: "Qabyo",
+  status_ferdig: "La dhammeeyey",
+  situationN: "Xaaladda {n}",
+  chosenTheme: "(loo doortay mawduuc ahaan)",
+  intentionN: "Niyadda {n}",
+  whole: "Milicsigayga guud",
+  exportHeading: "Milicsiyadayda",
+  exportText: "Muhāsabah – Akadeemiyada Qalbiga ee Kooxda Dacwada. La dhoofiyey {date}. Kuwani waa milicsiyadaada gaarka ah.",
+  exportEmpty: "Milicsi ma jiro.",
+  cureLabel: "Daawada {n} – {t}",
+};

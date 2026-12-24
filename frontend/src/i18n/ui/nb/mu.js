@@ -1,0 +1,16 @@
+export const mu = {
+  kind_kort: "Kort muhāsabah",
+  kind_grundig: "Grundig muhāsabah",
+  kind_fri: "Fri refleksjon",
+  kind_ukentlig: "Ukentlig muhāsabah",
+  status_utkast: "Utkast",
+  status_ferdig: "Fullført",
+  situationN: "Situasjon {n}",
+  chosenTheme: "(valgt som tema)",
+  intentionN: "Intensjon {n}",
+  whole: "Min helhetlige refleksjon",
+  exportHeading: "Mine refleksjoner",
+  exportText: "Muhāsabah – Dawah Teamets Hjerteakademi. Eksportert {date}. Dette er dine private refleksjoner.",
+  exportEmpty: "Ingen refleksjoner.",
+  cureLabel: "Kur {n} – {t}",
+};

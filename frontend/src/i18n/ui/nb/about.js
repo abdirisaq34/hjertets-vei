@@ -1,0 +1,17 @@
+export const about = {
+  imgAlt: "Moské i silhuett mot kveldshimmelen",
+  title: "Dawah Teamets Hjerteakademi",
+  p1: "Dawah Teamets Hjerteakademi er et digitalt undervisningstilbud fra Dawah Teamet. Formålet er å gi en grundig og tilgjengelig forståelse av hjertet i islam, renselsen av sjelen, de tre tilstandene til nafs og ti hjertesykdommer – med deres årsaker, kjennetegn, konsekvenser og behandlingsmetoder.",
+  h1: "Hvorfor hjertet?",
+  p2: "Islam forener det indre og det ytre. Bønn, faste og gode handlinger er sentrale, men deres verdi henger sammen med hjertet de springer ut fra. Koranen beskriver det sunne hjertet som det eneste som gagner på Dommens dag, og Profeten ﷺ lærte at hjertets tilstand preger hele mennesket.",
+  h2: "Renselsen av sjelen",
+  p3: "Tazkiyah al-nafs betyr både å rense bort det som skader – som arroganse, misunnelse og ønsket om å bli sett – og å la gode egenskaper som oppriktighet, ydmykhet, takknemlighet og raushet vokse. Det er en livslang prosess, båret av kunnskap, tilbedelse, ihukommelse av Allah og ærlig selvransakelse.",
+  h3: "Kunnskap som fører til handling",
+  p4: "Kunnskap om hjertet er ikke ment å bli et teoretisk fag eller et redskap for å bedømme andre. Den skal føre til praktisk forbedring av karakter, intensjoner og tilbedelse. Derfor avsluttes hver modul med refleksjonsspørsmål, konkrete øvelser og en realistisk handlingsplan.",
+  h4: "Det klassiske kildegrunnlaget",
+  p5: "Undervisningen bygger på Koranen og autentiske hadither, og henter struktur og innsikt fra den klassiske tradisjonen etter Imam Ibn Qudamah al-Maqdisi (d. 620 H), særlig verket Mukhtasar Minhaj al-Qasidin, som selv er en forkortelse av Ibn al-Jawzis bearbeiding av al-Ghazalis Ihya' 'Ulum ad-Din. Fire engelske bokutgaver utgjør akademiets bibliotek.",
+  p6: "Tekstene er originale norske undervisningstekster. Vi skiller mellom kildetekster (Koranen og hadith), klassiske perspektiver og moderne pedagogiske eksempler. Akademiet dikter ikke opp sitater, sidetall eller autentisitetsgrader; der noe bør kontrolleres nærmere, er det markert.",
+  h5: "Viktig å vite",
+  p7: "Hjerteakademiet er en undervisningsressurs og erstatter ikke kvalifisert islamsk veiledning. Innholdet har ikke mottatt formell godkjenning fra lærde og bør gjennomgå faglig kontroll før offisiell publisering. Spørsmål om personlige forhold bør tas opp med en imam eller en annen kunnskapsrik og tillitsfull person.",
+  seeProgram: "Se studieprogrammet",
+};

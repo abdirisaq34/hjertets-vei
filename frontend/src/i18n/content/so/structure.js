@@ -1,0 +1,25 @@
+// Cinwaannada iyo xusuusinta go'an ee cutubyada cudurrada (so). Furayaal la mid ah NB_STRUCTURE ee data/index.js.
+export const STRUCTURE = {
+  parts: {
+    introduksjon: "Hordhac iyo qeexid",
+    "koran-og-hadith": "Maxay Qur'aanka iyo xadiisku sheegaan?",
+    arsaker: "Sababaha iyo xididdada",
+    kjennetegn: "Calaamadaha iyo astaamaha",
+    selvrefleksjon: "Sideen naftayda ugu aqoonsan karaa?",
+    konsekvenser: "Cawaaqibka",
+    sammenhenger: "Xiriirka cudurrada kale ee qalbiga",
+    utvikling: "Sida cudurku u kobci karo",
+    oppsummering: "Soo koobid iyo milicsi",
+    kilder: "Ilaha iyo akhris dheeraad ah",
+  },
+  cure: "Daawo {n} – {t}",
+  exercises: "Layliyo la taaban karo",
+  plan: "Qorshe ficil oo macquul ah",
+  selfNote: "Islaamka, is-milicsigu waa inuu horseedo horumar iyo rajo, ma aha shaki curyaamiya. Fikir soo dhaafaya ama dareen aan la doonayn lama mid aha cudur qalbiga ah. Nabiga ﷺ wuxuu sheegay in Allah uu u dambi dhaafay ummaddiisa waxa naftu u waswaasto, inta aan laga dhaqmin ama aan lagu hadlin (Sahih al-Bukhari 5269, Sahih Muslim 127). Haddii milicsigu keeno walwal joogto ah, fikrado qasab ah ama dareen dambi oo xooggan, waa caqli inaad la hadasho qof aqoon leh oo la isku halleyn karo – haddii loo baahdana shaqaale caafimaad.",
+  linksNote: "Xiriirradu waxay sharxayaan u janjeerid suurtagal ah, ma aha horumar aan laga maarmin. Qofka la daalaa dhacaya mid ka mid ah cudurradan, khasab ma aha inuu yeesho kuwa kale.",
+  searchModule: "Cutubka {n}: {label}",
+  searchOverview: "Guudmarka cutubka",
+  searchSub: "Cutubka {n} · {label} · {kind} {i}",
+  lesson: "Cashar",
+  part: "Qayb",
+};

@@ -1,11 +1,15 @@
 // Muhāsabah – datamodell. Rene funksjoner uten sideeffekter, delt av gjest, innlogget
 // bruker og demo. Ingen poeng, streaks eller vurderinger beregnes her.
 import { uid, now } from "../journey/model";
-import { AREAS, SHORT_QUESTIONS, WEEKLY_QUESTIONS, NAFS_STEPS, themeLabel, getDiseaseCard } from "../data/muhasabah";
-import { getModule } from "../data";
+import { getMuhasabah } from "../i18n/muhasabah";
+import { getContent } from "../i18n/content";
+import { getLang, t, fmtDate } from "../i18n/core";
 
+// Norske etiketter (originalen). Nøklene er det som lagres; visningen bruker kindLabel/statusText.
 export const KINDS = { kort: "Kort muhāsabah", grundig: "Grundig muhāsabah", fri: "Fri refleksjon", ukentlig: "Ukentlig muhāsabah" };
 export const STATUS = { utkast: "Utkast", ferdig: "Fullført" };
+export const kindLabel = (k, lang = getLang()) => (KINDS[k] ? t(`mu.kind_${k}`, null, lang) : k);
+export const statusText = (s, lang = getLang()) => (STATUS[s] ? t(`mu.status_${s}`, null, lang) : s);
 export const MAX_INTENTIONS = 3;
 
 // ───────── Datoer (lokal tid, «ÅÅÅÅ-MM-DD») ─────────
@@ -134,34 +138,36 @@ export function intentionGoals(entry, goals) {
 // ───────── Innhold og tekst ─────────
 const txt = (v) => String(v == null ? "" : v).trim();
 // Alle utfylte svar i en refleksjon, i lesbar rekkefølge: [{ section, items: [{ q, a }] }].
-export function entrySections(e) {
+export function entrySections(e, lang = getLang()) {
+  const { AREAS, SHORT_QUESTIONS, WEEKLY_QUESTIONS, NAFS_STEPS, getDiseaseCard } = getMuhasabah(lang);
+  const L = (k, v) => t(`mu.${k}`, v, lang);
   const a = e.answers || {};
   const out = [];
   const push = (section, items) => { const it = items.filter((x) => txt(x.a)); if (it.length) out.push({ section, items: it }); };
-  if (e.kind === "kort") push("Kort muhāsabah", SHORT_QUESTIONS.map((q) => ({ q: q.q, a: (a.kort || {})[q.id] })));
-  if (e.kind === "fri") push("Fri refleksjon", [{ q: "", a: (a.fri || {}).tekst }]);
-  if (e.kind === "ukentlig") push("Ukentlig muhāsabah", WEEKLY_QUESTIONS.map((q) => ({ q: q.q, a: q.module ? moduleLabel((a.uke || {})[q.id]) : (a.uke || {})[q.id] })));
+  if (e.kind === "kort") push(kindLabel("kort", lang), SHORT_QUESTIONS.map((q) => ({ q: q.q, a: (a.kort || {})[q.id] })));
+  if (e.kind === "fri") push(kindLabel("fri", lang), [{ q: "", a: (a.fri || {}).tekst }]);
+  if (e.kind === "ukentlig") push(kindLabel("ukentlig", lang), WEEKLY_QUESTIONS.map((q) => ({ q: q.q, a: q.module ? moduleLabel((a.uke || {})[q.id], lang) : (a.uke || {})[q.id] })));
   if (e.kind === "grundig") {
     AREAS.forEach((ar) => {
       const v = a[ar.key] || {};
       const items = ar.questions.map((q) => ({ q: q.q, a: v[q.id] }));
-      if (ar.key === "nafs") (v.situasjoner || []).forEach((s, i) => items.push({ q: `Situasjon ${i + 1}`, a: NAFS_STEPS.map((st) => (txt(s[st.key]) ? `${st.label}: ${txt(s[st.key])}` : "")).filter(Boolean).join("\n") }));
-      if (ar.key === "sykdommer") (v.valgt || []).forEach((slug) => { const d = getDiseaseCard(slug); items.push({ q: d ? `${d.name} – ${d.short}` : slug, a: (v.notater || {})[slug] || (d ? "(valgt som tema)" : "") }); });
-      if (ar.key === "intensjon") (v.mal || []).forEach((m, i) => items.push({ q: `Intensjon ${i + 1}`, a: m }));
-      if (txt(v.helhet)) items.push({ q: "Min helhetlige refleksjon", a: v.helhet });
+      if (ar.key === "nafs") (v.situasjoner || []).forEach((s, i) => items.push({ q: L("situationN", { n: i + 1 }), a: NAFS_STEPS.map((st) => (txt(s[st.key]) ? `${st.label}: ${txt(s[st.key])}` : "")).filter(Boolean).join("\n") }));
+      if (ar.key === "sykdommer") (v.valgt || []).forEach((slug) => { const d = getDiseaseCard(slug); items.push({ q: d ? `${d.name} – ${d.short}` : slug, a: (v.notater || {})[slug] || (d ? L("chosenTheme") : "") }); });
+      if (ar.key === "intensjon") (v.mal || []).forEach((m, i) => items.push({ q: L("intentionN", { n: i + 1 }), a: m }));
+      if (txt(v.helhet)) items.push({ q: L("whole"), a: v.helhet });
       push(`${ar.n}. ${ar.sub}`, items);
     });
   }
   return out;
 }
-export const moduleLabel = (slug) => { const m = slug && getModule(slug); return m ? (m.num === 1 ? m.name : `${m.name} – ${m.short}`) : ""; };
+export const moduleLabel = (slug, lang = getLang()) => { const m = slug && getContent(lang).getModule(slug); return m ? (m.num === 1 ? m.name : `${m.name} – ${m.short}`) : ""; };
 export const entryText = (e) => [e.title, ...entrySections(e).flatMap((s) => [s.section, ...s.items.flatMap((i) => [i.q, i.a])])].map(txt).filter(Boolean).join("\n");
 export const isEmptyEntry = (e) => !txt(e.title) && entrySections(e).length === 0;
 export function entryTitle(e) {
   if (txt(e.title)) return txt(e.title);
   const first = entrySections(e)[0];
   const a = first && txt(first.items[0].a);
-  return a ? (a.length > 60 ? `${a.slice(0, 57)}…` : a) : KINDS[e.kind];
+  return a ? (a.length > 60 ? `${a.slice(0, 57)}…` : a) : kindLabel(e.kind);
 }
 export function entryExcerpt(e, n = 160) {
   const s = entrySections(e).flatMap((x) => x.items.map((i) => txt(i.a))).join(" ");
@@ -170,7 +176,7 @@ export function entryExcerpt(e, n = 160) {
 // Hvor langt brukeren har kommet i en grundig refleksjon (områder med innhold).
 export function areasTouched(e) {
   const a = e.answers || {};
-  return AREAS.filter((ar) => {
+  return getMuhasabah().AREAS.filter((ar) => {
     const v = a[ar.key] || {};
     return Object.entries(v).some(([k, x]) => k !== "goalIds" && (Array.isArray(x) ? x.some((y) => (typeof y === "string" ? txt(y) : Object.values(y || {}).some((z) => txt(z)))) : typeof x === "object" && x ? Object.values(x).some((z) => txt(z)) : txt(x)));
   }).map((ar) => ar.key);
@@ -217,12 +223,14 @@ export function stats(s, day = today()) {
 
 // ───────── Eksport ─────────
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-export function entriesHtml(entries, heading = "Mine refleksjoner") {
+export function entriesHtml(entries, heading, lang = getLang()) {
+  const { themeLabel } = getMuhasabah(lang);
+  if (!heading) heading = t("mu.exportHeading", null, lang);
   const body = [...entries].sort(byDateDesc).map((e) => `
-  <article><h2>${esc(entryTitle(e))}</h2><p class="m">${esc(e.date)} · ${esc(KINDS[e.kind])} · ${esc(STATUS[e.status])}${(e.themes || []).length ? ` · ${esc(e.themes.map(themeLabel).join(", "))}` : ""}</p>
-  ${entrySections(e).map((s) => `<h3>${esc(s.section)}</h3>${s.items.map((i) => `${i.q ? `<p class="q">${esc(i.q)}</p>` : ""}<p>${esc(i.a).replace(/\n/g, "<br>")}</p>`).join("")}`).join("")}</article>`).join("\n");
-  return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(heading)}</title>
+  <article><h2>${esc(entryTitle(e))}</h2><p class="m">${esc(fmtDate(parseDay(e.date), undefined, lang))} · ${esc(kindLabel(e.kind, lang))} · ${esc(statusText(e.status, lang))}${(e.themes || []).length ? ` · ${esc(e.themes.map(themeLabel).join(", "))}` : ""}</p>
+  ${entrySections(e, lang).map((s) => `<h3>${esc(s.section)}</h3>${s.items.map((i) => `${i.q ? `<p class="q">${esc(i.q)}</p>` : ""}<p>${esc(i.a).replace(/\n/g, "<br>")}</p>`).join("")}`).join("")}</article>`).join("\n");
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(heading)}</title>
 <style>body{font-family:Georgia,serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1d2b26;line-height:1.55}h1{color:#062C24}h2{color:#0d4434;border-top:1px solid #C9A45C;padding-top:1rem;margin-top:2rem}h3{color:#8a6a2c;font-size:1rem;margin-bottom:.2rem}.m{color:#6b5a3a;font-size:.9rem}.q{font-style:italic;margin-bottom:0}</style></head>
-<body><h1>${esc(heading)}</h1><p class="m">Muhāsabah – Dawah Teamets Hjerteakademi. Eksportert ${esc(today())}. Dette er dine private refleksjoner.</p>${body || "<p>Ingen refleksjoner.</p>"}</body></html>`;
+<body><h1>${esc(heading)}</h1><p class="m">${esc(t("mu.exportText", { date: fmtDate(new Date(), undefined, lang) }, lang))}</p>${body || `<p>${esc(t("mu.exportEmpty", null, lang))}</p>`}</body></html>`;
 }
 export const exportBundle = (s) => ({ entries: s.entries, goals: s.goals, shares: s.shares.map(({ entryId, mentorName, at }) => ({ entryId, mentorName, at })), consentAt: s.consentAt });

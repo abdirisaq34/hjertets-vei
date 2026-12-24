@@ -1,0 +1,15 @@
+export const nav = {
+  home: "Home",
+  program: "Study programme",
+  modules: "Modules",
+  analysis: "Heart analysis",
+  muhasabah: "Muhāsabah",
+  journey: "My journey",
+  resources: "Resource library",
+  about: "About the academy",
+  mentor: "Mentor panel",
+  login: "Sign in",
+  logout: "Sign out",
+  notebook: "My notebook",
+  account: "Account settings",
+};

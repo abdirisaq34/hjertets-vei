@@ -1,34 +1,58 @@
 // Brukerens læringsreise: én felles datamodell for gjest, innlogget bruker og demo.
 // Alt her er rene funksjoner uten sideeffekter, slik at de kan testes og gjenbrukes
 // av «Min reise», notatboken, analysehistorikken og mentorpanelet.
-import { MODULES, pad, label } from "../data";
+import { pad, label } from "../data";
+import { getContent } from "../i18n/content";
+import { getLang, t } from "../i18n/core";
 import { analyze, buildPlan } from "../data/analysis";
+import { localizePlan } from "../i18n/analysis";
 
 // ───────── Katalog (stabile identifikatorer fra eksisterende datastruktur) ─────────
 // Modul-id = modulens slug (f.eks. «riya»). Leksjons-id = delens slug (f.eks. «kur-2»).
-export const CATALOG = MODULES.map((m) => ({
-  id: m.slug,
-  num: m.num,
-  code: pad(m.num),
-  name: m.name,
-  short: m.short,
-  title: label(m),
-  img: m.img,
-  unit: m.num === 1 ? "Leksjon" : "Del",
-  hasQuiz: Array.isArray(m.quiz) && m.quiz.length > 0,
-  lessons: m.parts.map((p, i) => ({ id: p.slug, title: p.title, n: i + 1 })),
-}));
+// Katalogen finnes per språk (titler og navn); ID-er, rekkefølge og antall er like på alle språk.
+const catalogs = {};
+function catalogFor(lang) {
+  if (!catalogs[lang]) {
+    catalogs[lang] = getContent(lang).MODULES.map((m) => ({
+      id: m.slug,
+      num: m.num,
+      code: pad(m.num),
+      name: m.name,
+      short: m.short,
+      title: label(m),
+      img: m.img,
+      isLesson: m.num === 1,
+      unit: t(m.num === 1 ? "model.lesson" : "model.part", null, lang),
+      hasQuiz: Array.isArray(m.quiz) && m.quiz.length > 0,
+      lessons: m.parts.map((p, i) => ({ id: p.slug, title: p.title, n: i + 1 })),
+    }));
+  }
+  return catalogs[lang];
+}
+export const CATALOG = catalogFor("nb"); // brukes til ID-er og antall (språkuavhengig)
+export const getCatalog = () => catalogFor(getLang());
 export const MODULE_IDS = CATALOG.map((m) => m.id);
 export const TOTAL_LESSONS = CATALOG.reduce((s, m) => s + m.lessons.length, 0);
 export const TOTAL_MODULES = CATALOG.length;
 export const TOTAL_TESTS = CATALOG.filter((m) => m.hasQuiz).length;
 export const QUIZ_PASS = 5; // uendret beståttgrense: minst 5 av 10
 
-export const getCatalogModule = (id) => CATALOG.find((m) => m.id === id);
+export const getCatalogModule = (id) => getCatalog().find((m) => m.id === id);
 export const getLesson = (moduleId, lessonId) => {
   const m = getCatalogModule(moduleId);
   return m ? m.lessons.find((l) => l.id === lessonId) : undefined;
 };
+// Bokmerkets tittel vises på valgt språk når det peker på en modul eller leksjon;
+// ellers vises den lagrede tittelen uendret.
+export function bookmarkTitle(b) {
+  const m = /^\/moduler\/([^/]+)(?:\/([^/?#]+))?/.exec(b.path || "");
+  const mod = m && getCatalogModule(m[1]);
+  if (!mod) return b.title;
+  if (!m[2]) return mod.title;
+  if (m[2] === "kunnskapstest") return `${t("common.quiz")} – ${mod.name}`;
+  const l = mod.lessons.find((x) => x.id === m[2]);
+  return l ? `${l.title} – ${mod.name}` : b.title;
+}
 export const lessonPath = (moduleId, lessonId) => (lessonId ? `/moduler/${moduleId}/${lessonId}` : `/moduler/${moduleId}`);
 
 export const uid = () => {
@@ -40,13 +64,10 @@ export const now = () => new Date().toISOString();
 
 // ───────── Tom tilstand ─────────
 export const EMPTY_CONSENT = { enabled: false, progress: false, quizzes: false, notes: false, analyses: false, plans: false, consentedAt: null, updatedAt: null };
-export const CONSENT_CATS = [
-  ["progress", "Modul- og leksjonsprogresjon", "Hvilke moduler og leksjoner du har fullført, og hvor du er nå."],
-  ["quizzes", "Kunnskapstestresultater", "Resultater og tidligere forsøk på kunnskapstestene."],
-  ["notes", "Personlige notater", "Notater du ikke har merket som private."],
-  ["analyses", "Hjerteanalyser", "Dine gjennomførte hjerteanalyser og resultater."],
-  ["plans", "30-dagers slagplan og fremgang", "Aktiv og tidligere slagplaner, avkrysninger og daglige refleksjoner."],
-];
+export const CONSENT_KEYS = ["progress", "quizzes", "notes", "analyses", "plans"];
+// [nøkkel, navn, beskrivelse] på valgt språk. Samme kategorier og betydning på alle språk.
+export const consentCats = (lang = getLang()) => CONSENT_KEYS.map((k) => [k, t(`model.consent_${k}`, null, lang), t(`model.consent_${k}_d`, null, lang)]);
+export const CONSENT_CATS = consentCats("nb");
 
 export function emptyState() {
   return {
@@ -176,8 +197,9 @@ export function moduleProgress(s, moduleId) {
 }
 
 export const STATUS_LABEL = { fullfort: "Fullført", pagar: "Påbegynt", "ikke-startet": "Ikke startet" };
+export const statusLabel = (k) => t(`model.status_${k.replace("-", "_")}`);
 
-export const allProgress = (s) => CATALOG.map((m) => moduleProgress(s, m.id));
+export const allProgress = (s) => getCatalog().map((m) => moduleProgress(s, m.id));
 
 export function activePlan(s) {
   const p = s.plans.find((x) => x.active) || null;
@@ -186,14 +208,15 @@ export function activePlan(s) {
   return a ? { ...p, analysis: a } : null;
 }
 
-// Beregner analyse og slagplan med den uendrede motoren.
-export function planView(s, planId) {
+// Beregner analyse og slagplan med den uendrede motoren. Teksten i planen vises på
+// valgt språk (oversettes etter beregningen); dager, ID-er og avkrysninger er de samme.
+export function planView(s, planId, lang = getLang()) {
   const p = planId ? s.plans.find((x) => x.id === planId) : activePlan(s);
   if (!p) return null;
   const a = s.analyses.find((x) => x.id === p.analysisId);
   if (!a) return null;
   const an = analyze(a.answers, a.date);
-  const plan = buildPlan(an);
+  const plan = localizePlan(buildPlan(an), lang);
   const done = plan.days.filter((d) => p.checks[d.id]).length;
   const current = (plan.days.find((d) => !p.checks[d.id]) || plan.days[plan.days.length - 1]);
   return { record: p, analysis: a, an, plan, done, pct: Math.round((done / plan.days.length) * 100), current };
@@ -240,15 +263,15 @@ export function recentActivity(s, limit = 8) {
   const ev = [];
   Object.entries(s.lessons).forEach(([mid, ls]) => Object.entries(ls).forEach(([lid, at]) => {
     const m = getCatalogModule(mid), l = getLesson(mid, lid);
-    if (m && l) ev.push({ kind: "lesson", at, text: `Fullførte ${m.unit.toLowerCase()}: ${m.name} – ${l.title}`, to: lessonPath(mid, lid) });
+    if (m && l) ev.push({ kind: "lesson", at, text: t("model.evLesson", { unit: m.unit.toLowerCase(), name: m.name, title: l.title }), to: lessonPath(mid, lid) });
   }));
-  s.quizzes.forEach((q) => { const m = getCatalogModule(q.moduleId); if (m) ev.push({ kind: q.passed ? "quiz-pass" : "quiz", at: q.at, text: `${q.passed ? "Bestod" : "Tok"} kunnskapstesten i Modul ${m.code} – ${m.name} (${q.score} av ${q.total})`, to: `/moduler/${m.id}/kunnskapstest` }); });
-  s.notes.forEach((n) => ev.push({ kind: "note", at: n.updatedAt || n.createdAt, text: `${n.updatedAt && n.updatedAt !== n.createdAt ? "Redigerte" : "Opprettet"} notat: ${n.title || "Uten tittel"}`, to: `/min-reise/notater?notat=${n.id}` }));
-  s.analyses.forEach((a) => ev.push({ kind: "analysis", at: a.date, text: "Gjennomførte hjerteanalysen", to: `/hjerteanalyse/rapport?id=${a.id}` }));
-  s.bookmarks.forEach((b) => ev.push({ kind: "bookmark", at: b.at, text: `Lagret bokmerke: ${b.title}`, to: b.path }));
+  s.quizzes.forEach((q) => { const m = getCatalogModule(q.moduleId); if (m) ev.push({ kind: q.passed ? "quiz-pass" : "quiz", at: q.at, text: t(q.passed ? "model.evQuizPass" : "model.evQuiz", { code: m.code, name: m.name, score: q.score, total: q.total }), to: `/moduler/${m.id}/kunnskapstest` }); });
+  s.notes.forEach((n) => ev.push({ kind: "note", at: n.updatedAt || n.createdAt, text: t(n.updatedAt && n.updatedAt !== n.createdAt ? "model.evNoteEdit" : "model.evNoteNew", { title: n.title || t("lesson.untitled") }), to: `/min-reise/notater?notat=${n.id}` }));
+  s.analyses.forEach((a) => ev.push({ kind: "analysis", at: a.date, text: t("model.evAnalysis"), to: `/hjerteanalyse/rapport?id=${a.id}` }));
+  s.bookmarks.forEach((b) => ev.push({ kind: "bookmark", at: b.at, text: t("model.evBookmark", { title: bookmarkTitle(b) }), to: b.path }));
   s.plans.forEach((p) => {
     const order = Object.entries(p.checks).sort((a, b) => a[1].localeCompare(b[1]));
-    order.forEach(([dayId, at]) => { const n = Number(String(dayId).replace(/\D/g, "")) || dayId; ev.push({ kind: "plan", at, text: `Gjennomførte dag ${n} i slagplanen`, to: `/hjerteanalyse/slagplan?id=${p.id}` }); });
+    order.forEach(([dayId, at]) => { const n = Number(String(dayId).replace(/\D/g, "")) || dayId; ev.push({ kind: "plan", at, text: t("model.evPlan", { n }), to: `/hjerteanalyse/slagplan?id=${p.id}` }); });
   });
   return ev.filter((e) => e.at).sort(byDateDesc("at")).slice(0, limit);
 }

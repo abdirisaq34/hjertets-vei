@@ -6,23 +6,20 @@ import { getSupabase } from "../journey/config";
 import { apply, emptyMu, ops, exportBundle } from "./model";
 import { loadGuestMu, saveGuestMu, clearGuestMu, hasGuestMu, loadDemoMu, saveDemoMu, clearDemoMu, loadMu, persistMu, fetchMentors, loadSharedForMentor } from "./store";
 import { demoMu, DEMO_MENTORS, demoSharedForMentor } from "./demo";
+import { useI18n } from "../i18n";
 
 const Ctx = createContext(null);
 const COALESCE = new Set(["entry/save", "goal/save"]);
 const keyOf = (op) => (op.type === "entry/save" ? op.entry.id : op.type === "goal/save" ? op.goal.id : null);
 
 // Hvor havner refleksjonene? Brukes til tydelig lagringsstatus i grensesnittet.
-export const STORAGE = {
-  laster: { label: "Henter refleksjonene …", detail: "" },
-  gjest: { label: "Midlertidig i denne fanen", detail: "Som gjest lagres refleksjonene bare i denne nettleserfanen og forsvinner når fanen lukkes. Ingenting sendes til databasen. Eksporter refleksjonene om du vil ta vare på dem." },
-  demo: { label: "Demodata", detail: "Demonstrasjonsmodus: fiktive refleksjoner som bare finnes i denne fanen." },
-  minne: { label: "Ikke lagret", detail: "Du er logget inn, men har ikke gitt samtykke til lagring av refleksjoner. Det du skriver, finnes bare til du laster siden på nytt eller logger ut." },
-  sky: { label: "Lagret privat i kontoen", detail: "Refleksjonene lagres i kontoen din i Hjerteakademiets database (Supabase) og er beskyttet av tilgangsregler, slik at bare du kan lese dem. De er ikke ende-til-ende-kryptert. Mentoren ser bare en refleksjon du selv deler." },
-  utilgjengelig: { label: "Ikke aktivert", detail: "Muhāsabah er ennå ikke aktivert i databasen. Det du skriver, lagres ikke permanent før administrator har kjørt databaseoppdateringen." },
-};
+// Tekstene ligger i navnerommet «muprov» (`<modus>_label` og `<modus>_detail`).
+export const STORAGE_MODES = ["laster", "gjest", "demo", "minne", "sky", "utilgjengelig"];
+const storageOf = (mode, t) => { const m = STORAGE_MODES.includes(mode) ? mode : "laster"; return { label: t(`muprov.${m}_label`), detail: m === "laster" ? "" : t(`muprov.${m}_detail`) }; };
 
 export function MuhasabahProvider({ children }) {
   const { auth, dataVersion } = useJourney();
+  const { t } = useI18n();
   const sb = getSupabase();
   const [state, setStateRaw] = useState(() => (auth.status === "guest" ? loadGuestMu() : emptyMu()));
   const [mode, setMode] = useState(auth.status === "guest" ? "gjest" : "laster");
@@ -69,7 +66,7 @@ export function MuhasabahProvider({ children }) {
     }).catch(() => {
       if (!live) return;
       setState(emptyMu()); setM("minne");
-      setSync({ status: "error", error: "Vi fikk ikke hentet refleksjonene dine. Kontroller nettforbindelsen og last siden på nytt." });
+      setSync({ status: "error", error: "muprov.loadError" });
     });
     return () => { live = false; };
   }, [auth.status, auth.mode, userId, dataVersion, sb, setState, setM]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,7 +83,7 @@ export function MuhasabahProvider({ children }) {
       try { await persistMu(sb, item.uid, item.op); queue.current.shift(); }
       catch (e) {
         running.current = false;
-        setSync({ status: "error", error: "Endringen er ikke lagret ennå. Vi prøver igjen automatisk." });
+        setSync({ status: "error", error: "muprov.saveError" });
         retry.current = setTimeout(() => pump(), 5000);
         return;
       }
@@ -162,13 +159,13 @@ export function MuhasabahProvider({ children }) {
   const getState = useCallback(() => stateRef.current, []);
 
   const value = useMemo(() => ({
-    state, getState, dispatch, dispatchMany, mode, storage: STORAGE[mode] || STORAGE.laster, sync,
+    state, getState, dispatch, dispatchMany, mode, storage: storageOf(mode, t), sync: sync.error ? { ...sync, error: t(sync.error) } : sync,
     canStore: mode === "sky" || mode === "demo",
     canShare: (mode === "sky" || mode === "demo") && auth.isUser,
     needsConsent: mode === "minne",
     giveConsent, withdrawConsent, pendingGuest, transferGuest, discardGuest,
     listMentors, loadShared, exportAll,
-  }), [state, getState, dispatch, dispatchMany, mode, sync, auth.isUser, giveConsent, withdrawConsent, pendingGuest, transferGuest, discardGuest, listMentors, loadShared, exportAll]);
+  }), [state, getState, dispatch, dispatchMany, mode, sync, t, auth.isUser, giveConsent, withdrawConsent, pendingGuest, transferGuest, discardGuest, listMentors, loadShared, exportAll]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
