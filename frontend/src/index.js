@@ -3,6 +3,9 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/index.css";
 import App from "@/App";
+import { applyDocument } from "@/i18n/core";
+
+applyDocument(); // lang-attributt, tittel og beskrivelse etter lagret språkvalg
 
 const queryClient = new QueryClient({
   defaultOptions: {
