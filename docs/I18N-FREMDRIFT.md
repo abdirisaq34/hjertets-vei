@@ -52,39 +52,25 @@ dem på. Ingenting sendes til eksterne oversettelses- eller AI-tjenester. Ingen 
 | Fase | Status |
 |---|---|
 | A – Kartlegging og språkarkitektur | ✅ Ferdig |
-| B – Brukergrensesnitt (en, so) | ⏳ Nesten ferdig: alle sider og providermeldinger. Gjenstår: siste gjennomgang av `App.js` og restfunn fra `scan.py` |
-| C – Undervisningsinnhold | ⏳ Ferdig: modulnavn, struktur, ressursbank, koranvers og hadither, riya, kibr, hasad. Gjenstår: modul 1 og sju sykdomsmoduler |
-| D – Quizer | ⏳ Følger modulene (riya, kibr og hasad ferdig) |
-| E – Hjerteanalyse og slagplan | ✅ Motortekster, sider, utskrift og eksport. Tekst fra modulene (kurer, øvelser, deltitler) følger fase C |
-| F – Muhāsabah | ✅ Innhold, sider, modell, eksport og meldinger. Sykdomskort og koranvers fra `sources.js` følger fase C–D |
-| G – Min reise, mentorpanel, profil, samtykke, ressursbank | ⬜ |
-| H – Automatisert kontroll og funksjonstesting | ⬜ |
-| I – Dokumentasjon og klargjøring for kvalitetssikring | ⬜ |
+| B – Brukergrensesnitt (en, so) | ✅ Ferdig: 1 158 nøkler per språk, alle sider, menyer, feil- og aria-tekster |
+| C – Undervisningsinnhold | ✅ Ferdig: modulnavn, struktur, ressursbank, 72 koranvers, 48 hadither, modul 1 og alle ti sykdomsmoduler |
+| D – Quizer | ✅ Ferdig: 11 × 10 spørsmål, 440 svaralternativer og 110 forklaringer på begge språk |
+| E – Hjerteanalyse og slagplan | ✅ Ferdig: motortekster, sider, utskrift, eksport og modultekster i planen |
+| F – Muhāsabah | ✅ Ferdig: innhold, sider, modell, eksport, meldinger og sykdomskort |
+| G – Min reise, mentorpanel, profil, samtykke, ressursbank | ✅ Ferdig (kontrollert i demomodus som elev og mentor) |
+| H – Automatisert kontroll og funksjonstesting | ✅ Ferdig: dekning 100 %, Jest 37/37, bygg og nettlesertester (se under) |
+| I – Dokumentasjon og klargjøring for kvalitetssikring | ✅ Ferdig: denne filen, `I18N-KVALITETSSIKRING.md`, `I18N-DEKNING.md`, CLAUDE.md |
 
-## Kontrollpunkt – her fortsetter arbeidet
+## Kontrollpunkt – status
 
-Sist oppdatert etter fase F.
+Sist oppdatert 24.12.2026 etter fase I. **All egenprodusert tekst er oversatt til engelsk og somali.** Neste steg er menneskelig kvalitetssikring (se `I18N-KVALITETSSIKRING.md`) og eierens godkjenning av PR-en.
 
-- **Fase E (ferdig):** Analysemotoren er låst og uendret. `i18n/analysis/` oversetter resultatet etter beregningen, og `planView(s, id, lang)` gir planen på valgt språk. Testen ligger i `i18n/analysis.test.js`.
-- **Fase F (ferdig):**
-  - Innholdet: `i18n/muhasabah.js` slår sammen `data/muhasabah.js` med `i18n/content/{en,so}/muhasabah.js`. Felles ID-sett `MU_IDS` sørger for at nøkler, ID-er, lenker og vers-ID-er er identiske. Lagrede refleksjoner virker dermed på alle språk.
-  - Sykdomskortene bygges fra modulinnholdet på valgt språk. De blir derfor helt oversatt når fase C er ferdig.
-  - Modellen: `KINDS` og `STATUS` lagres fortsatt på norsk som interne verdier. Visningen bruker `kindLabel` og `statusText`. Eksport (`entriesHtml`) har `lang` og datoer på valgt språk.
-  - Sidene bruker navnerommene `mucomp`, `mupage`, `mur`, `mu` og `muprov`.
-  - Feilmeldinger fra innlogging og synkronisering lagres som nøkler og oversettes ved visning med `errText` fra `i18n/core.js`.
-  - Brukerens egen tekst oversettes aldri.
-  - Testen ligger i `i18n/muhasabah.test.js`.
-  - Røyktest (en/so): alle sju Muhāsabah-sider er uten norsk UI-tekst. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast, og `lang` oppdateres. Det var ingen sidefeil.
-- **Fase C–D (pågår):** én fil per modul i `i18n/content/<språk>/diseases/<slug>.js`. `null` står for blokker som bare har ID-er (vers, hadith, diagram, bok).
-  - Arbeidsflyt: `node scratchpad/dz/skel.mjs <slug>` gir et tekstskjelett. Deretter skrives en- og so-filen, `mkidx.sh` lager `index.js`, og `chk.sh` kjører kontrollen, som skal vise x/x.
-  - Ferdig: alle ti sykdomsmodulene (riya, kibr, hasad, ujb, sumah, jah, hiqd, dhann, bukhl, ghaflah). Neste: modul 1 (`hjertet`).
-- **Gjenstår i fase C–D:**
-  - Innholdet i `i18n/content/<språk>/` (meta, struktur, modul 1, sykdomsmodulene, kilder, bøker og quizer).
-  - Sjekkskriptet skal vise 100 %.
-- **Etter hver fil:** `CI=true yarn test --watchAll=false src/i18n src/data src/journey src/muhasabah` og `CI=false yarn build`.
-
-## Unntak utenfor vår kontroll
-
-- Googles innloggingsside og samtykkeskjerm vises på Googles språkvalg.
-- Netlify og Supabase sine egne sider og feilmeldinger.
-- Eksterne PDF-bøker i ressursbanken (oversettes ikke; språket oppgis).
+- **Dekning (`I18N_FULL=1`):** 3 435 av 3 435 tekstfelt på begge språk. Det gjelder 1 158 grensesnittnøkler og 2 277 innholdsfelt. Ingen endrede ID-er, ingen avvik i kildenummer og ingen norsk tekst funnet i andre språk.
+- **Jest:** 37/37 (`src/i18n src/data src/journey src/muhasabah`). Analysetesten bekrefter at identiske svar gir identisk resultat på alle tre språk.
+- **Produksjonsbygg:** kompilerer uten advarsler, både vanlig og i demomodus.
+- **Nettlesertester (Playwright, utenfor repoet), en og so:**
+  - Alle 33 ruter og alle 151 modulsider (deler og kunnskapstester) er uten norsk grensesnittekst og uten sidefeil, og `<html lang>` er riktig.
+  - Hjerteanalysen: 50 svar → rapport og alle fire ukefaner i slagplanen, uten norsk tekst.
+  - Muhāsabah: alle sju sider. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast.
+  - Demomodus som elev og mentor: Min reise (alle faner), konto, historikk og mentorpanel. Det eneste norske er fiktiv *brukertekst* i demodataene, som med vilje ikke oversettes.
+- **Arbeidsflyt for rettelser:** rediger `frontend/src/i18n/content/<språk>/…` eller `frontend/src/i18n/ui/<språk>/…`, kjør `yarn i18n:sjekk` (skriver `I18N-DEKNING.md`) og testene.
