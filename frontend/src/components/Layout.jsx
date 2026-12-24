@@ -22,14 +22,14 @@ const NAV = [
 function Brand() {
   const { t } = useI18n();
   return (
-    <Link to="/" className="flex items-center gap-3 shrink-0" data-testid="header-logo-link">
-      <div className="flex flex-col items-center text-champ">
+    <Link to="/" className="flex items-center gap-3 min-w-0" data-testid="header-logo-link">
+      <div className="flex flex-col items-center text-champ shrink-0">
         <Emblem className="w-11 h-11" />
       </div>
       <span className="hidden sm:block w-px h-10 bg-gold/40" />
-      <div>
-        <div className="font-display text-xs tracking-[.2em] text-gold/90 leading-none mb-0.5">{t("common.brandTop")}</div>
-        <div className="font-display text-2xl sm:text-[28px] text-champ leading-none font-semibold">{t("common.brandName")}</div>
+      <div className="min-w-0">
+        <div className="font-display text-xs tracking-[.2em] text-gold/90 leading-none mb-0.5 truncate">{t("common.brandTop")}</div>
+        <div className="font-display text-2xl sm:text-[28px] text-champ leading-none font-semibold truncate">{t("common.brandName")}</div>
         <div className="font-display italic text-sm text-gold">Tazkiyah al-Nafs</div>
       </div>
     </Link>
@@ -93,9 +93,10 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto xl:ml-3 flex gap-1.5 sm:gap-2 items-center">
+        <div className="ml-auto xl:ml-3 flex gap-1.5 sm:gap-2 items-center shrink-0">
           <button className="iconbtn" onClick={() => setSearch(true)} aria-label={t("search.open")} data-testid="search-open-button"><Search size={18} /></button>
-          <LanguageSwitcher />
+          {/* På smale skjermer ligger språkvalget i mobilmenyen, så menyknappen alltid får plass. */}
+          <div className="hidden sm:block"><LanguageSwitcher /></div>
           <AccountMenu />
           <button className="iconbtn xl:hidden" onClick={() => setOpen(!open)} aria-label={t("common.menu")} aria-expanded={open} data-testid="mobile-menu-toggle">{open ? <X size={18} /> : <Menu size={18} />}</button>
         </div>

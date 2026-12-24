@@ -72,5 +72,7 @@ Sist oppdatert 24.12.2026 etter fase I. **All egenprodusert tekst er oversatt ti
   - Alle 33 ruter og alle 151 modulsider (deler og kunnskapstester) er uten norsk grensesnittekst og uten sidefeil, og `<html lang>` er riktig.
   - Hjerteanalysen: 50 svar → rapport og alle fire ukefaner i slagplanen, uten norsk tekst.
   - Muhāsabah: alle sju sider. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast.
+  - Mobil (iPhone 13, 390 px): ingen horisontal rulling, menyknappen er synlig, og språkvalget ligger i mobilmenyen. Testen fant at språkvelgeren i toppfeltet skjøv menyknappen ut av skjermen. Det er rettet i `Layout.jsx`: velgeren vises fra `sm` og oppover, og logoteksten kan forkortes. På norsk og på brede skjermer ser alt ut som før.
+  - Søk (en/so) finner treff på valgt språk. Utskriftssiden for rapporten er fullt oversatt.
   - Demomodus som elev og mentor: Min reise (alle faner), konto, historikk og mentorpanel. Det eneste norske er fiktiv *brukertekst* i demodataene, som med vilje ikke oversettes.
 - **Arbeidsflyt for rettelser:** rediger `frontend/src/i18n/content/<språk>/…` eller `frontend/src/i18n/ui/<språk>/…`, kjør `yarn i18n:sjekk` (skriver `I18N-DEKNING.md`) og testene.
