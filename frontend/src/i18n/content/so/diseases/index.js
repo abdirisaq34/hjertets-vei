@@ -2,6 +2,7 @@
 import { HASAD } from "./hasad";
 import { KIBR } from "./kibr";
 import { RIYA } from "./riya";
+import { SUMAH } from "./sumah";
 import { UJB } from "./ujb";
 
-export const DISEASES = { hasad: HASAD, kibr: KIBR, riya: RIYA, ujb: UJB, };
+export const DISEASES = { hasad: HASAD, kibr: KIBR, riya: RIYA, sumah: SUMAH, ujb: UJB, };
