@@ -2,7 +2,7 @@
 // som returneres; panelet viser i tillegg bare kategorier brukeren har godkjent.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ShieldCheck, Users, HeartPulse, BookOpen, GraduationCap, Search, Filter, Eye, EyeOff, Lock, Check, RefreshCw, NotebookPen, CalendarCheck, Clock, LayoutGrid, ArrowLeft, AlertTriangle, Loader2, LogIn } from "lucide-react";
+import { ShieldCheck, Users, HeartPulse, BookOpen, GraduationCap, Search, Filter, Eye, EyeOff, Lock, Check, RefreshCw, NotebookPen, CalendarCheck, Clock, LayoutGrid, ArrowLeft, AlertTriangle, Loader2, LogIn, BookHeart } from "lucide-react";
 import { useJourney } from "../journey/JourneyProvider";
 import { sharedView, stats, planView, recentActivity, analysisSeries, CONSENT_CATS, filterNotes } from "../journey/model";
 import { getModule } from "../data";
@@ -13,6 +13,8 @@ import { CompareView, TrendView, HistoryDisclaimer } from "./AnalysisHistory";
 import { NoteBody, noteContext } from "../components/NoteEditor";
 import { levelName, levelInk } from "../components/AnalysisViz";
 import { IMG } from "../data/images";
+import { useMuhasabah } from "../muhasabah/MuhasabahProvider";
+import { SharedEntries } from "./Muhasabah";
 
 const PAGE = 6;
 
@@ -58,12 +60,14 @@ const TABS = [
   ["analyse", "Hjerteanalyse", HeartPulse, "analyses"],
   ["plan", "30-dagers plan", CalendarCheck, "plans"],
   ["aktivitet", "Aktivitet", Clock],
+  ["muhasabah", "Muhāsabah (delt)", BookHeart],
 ];
 
 function UserDetail({ u, onBack }) {
   const [tab, setTab] = useState("oversikt");
   const c = u.c, v = u.v;
   const can = (k) => c.enabled && c[k];
+  const mu = u.mu || [];
   const series = analysisSeries(v);
   const notes = filterNotes(v.notes, {});
   const act = recentActivity(v, 12);
@@ -133,6 +137,7 @@ function UserDetail({ u, onBack }) {
             {Object.keys(u.pv.record.reflections).length ? <ul className="mt-1 space-y-2">{u.pv.plan.days.filter((d) => u.pv.record.reflections[d.id]).map((d) => <li key={d.id} className="panel bg-white/60 p-3 text-sm"><b>Dag {d.n}:</b> <i>{d.reflect}</i><p className="mt-1">{u.pv.record.reflections[d.id].body}</p></li>)}</ul> : <p className="text-sm text-ink/75">Ingen refleksjoner skrevet.</p>}
           </div>
         ) : <Empty icon={CalendarCheck} title="Ingen aktiv slagplan" />) : <Locked what="slagplanen" />)}
+        {tab === "muhasabah" && <SharedEntries entries={mu} />}
         {tab === "aktivitet" && (act.length ? <ul className="space-y-1.5 text-sm" data-testid="mentor-activity">{act.map((e, k) => <li key={k} className="flex justify-between gap-3 border-b border-gold/15 pb-1"><span>{e.text}</span><span className="text-rich whitespace-nowrap">{relDay(e.at)}</span></li>)}</ul> : <p className="text-sm text-ink/75">Ingen delt aktivitet å vise.</p>)}
       </div>
       <div className="rounded-xl border border-gold/50 bg-white/50 p-3 mt-5 flex gap-3 text-sm"><Lock className="text-gold shrink-0" size={20} /><p><b>Personvern og trygghet.</b> Du ser bare data i kategoriene brukeren har samtykket til. Notater og personlige refleksjoner er sensitive opplysninger og skal behandles konfidensielt. Mentorpanelet har bare lesetilgang.</p></div>
@@ -142,6 +147,7 @@ function UserDetail({ u, onBack }) {
 
 function Panel() {
   const { loadMentor, auth } = useJourney();
+  const { loadShared } = useMuhasabah();
   const [users, setUsers] = useState(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -149,7 +155,14 @@ function Panel() {
   const [page, setPage] = useState(0);
   const [params, setParams] = useSearchParams();
   const sel = params.get("bruker");
-  const load = useCallback(async () => { setErr(""); setUsers(null); try { setUsers(await loadMentor()); } catch { setErr("Kunne ikke hente brukerdata. Prøv igjen."); setUsers([]); } }, [loadMentor]);
+  const load = useCallback(async () => {
+    setErr(""); setUsers(null);
+    try {
+      // Muhāsabah: bare refleksjoner brukeren eksplisitt har delt med denne mentoren (RLS).
+      const [list, shared] = await Promise.all([loadMentor(), loadShared().catch(() => ({}))]);
+      setUsers(list.map((x) => ({ ...x, mu: shared[x.id] || [] })));
+    } catch { setErr("Kunne ikke hente brukerdata. Prøv igjen."); setUsers([]); }
+  }, [loadMentor, loadShared]);
   useEffect(() => { load(); }, [load]);
   const all = useMemo(() => (users || []).map(summarize), [users]);
   const list = all.filter((u) => (f === "alle" || (f === "samtykke" ? u.c.enabled : !u.c.enabled)) && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase().trim()));
@@ -201,7 +214,7 @@ function Panel() {
                         <td className="pr-2">{u.c.enabled && u.c.progress ? <div className="min-w-[120px]"><span className="text-xs">{u.st.overallPct} % ({u.st.modulesDone} av 11 moduler)</span><Bar value={u.st.overallPct} tone="green" className="mt-1" /></div> : <span className="text-xs text-ink/50 inline-flex items-center gap-1"><Lock size={11} /> Skjult</span>}</td>
                         <td className="text-xs">{u.c.enabled && u.c.plans ? (u.pv ? `Dag ${u.pv.current.n} av 30 (${u.pv.done} fullført)` : "Ingen aktiv") : <span className="text-ink/50 inline-flex items-center gap-1"><Lock size={11} /> Skjult</span>}</td>
                         <td className="text-xs whitespace-nowrap">{relDay(u.lastSeen)}</td>
-                        <td className="text-right">{u.c.enabled ? <button className="btn btn-em !py-1 !px-3 text-xs" onClick={() => open(u.id)} data-testid="mentor-view"><Eye size={14} /> Vis</button> : <span className="inline-flex items-center gap-1 text-xs text-ink/50 px-3"><EyeOff size={14} /> Vis</span>}</td>
+                        <td className="text-right">{u.c.enabled || u.mu.length ? <button className="btn btn-em !py-1 !px-3 text-xs" onClick={() => open(u.id)} data-testid="mentor-view"><Eye size={14} /> Vis</button> : <span className="inline-flex items-center gap-1 text-xs text-ink/50 px-3"><EyeOff size={14} /> Vis</span>}</td>
                       </tr>
                     ))}
                   </tbody>

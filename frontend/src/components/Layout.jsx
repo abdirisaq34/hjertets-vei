@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Home, BookOpen, LayoutGrid, HeartPulse, Library, Landmark, Search, Menu, X, Sprout, ShieldCheck, LogIn, LogOut, NotebookPen, Settings, ChevronDown } from "lucide-react";
+import { Home, BookOpen, LayoutGrid, HeartPulse, Library, Landmark, Search, Menu, X, Sprout, ShieldCheck, LogIn, LogOut, NotebookPen, Settings, ChevronDown, BookHeart } from "lucide-react";
 import { useJourney } from "../journey/JourneyProvider";
 import { Avatar, DemoBanner, ImportDialog } from "./Journey";
 import { Emblem, Divider } from "./Ornaments";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/studieprogram", label: "Studieprogram", icon: BookOpen, id: "studieprogram" },
   { to: "/moduler", label: "Moduler", icon: LayoutGrid, id: "moduler" },
   { to: "/hjerteanalyse", label: "Hjerteanalyse", icon: HeartPulse, id: "hjerteanalyse" },
+  { to: "/muhasabah", label: "Muhāsabah", icon: BookHeart, id: "muhasabah" },
   { to: "/min-reise", label: "Min reise", icon: Sprout, id: "min-reise" },
   { to: "/ressursbank", label: "Ressursbank", icon: Library, id: "ressursbank" },
   { to: "/om", label: "Om akademiet", icon: Landmark, id: "om" },

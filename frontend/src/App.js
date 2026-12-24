@@ -19,6 +19,9 @@ import Notebook from "./pages/Notebook";
 import AnalysisHistory from "./pages/AnalysisHistory";
 import Account from "./pages/Account";
 import MentorPanel from "./pages/MentorPanel";
+import { MuhasabahProvider } from "./muhasabah/MuhasabahProvider";
+import MuhasabahHome, { MuhasabahIntro, Diary, CalendarPage, WeeklyPage, GoalsPage } from "./pages/Muhasabah";
+import MuhasabahReflect from "./pages/MuhasabahReflect";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -31,6 +34,7 @@ export default function App() {
     <HashRouter>
       <ScrollTop />
       <JourneyProvider>
+      <MuhasabahProvider>
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -54,11 +58,19 @@ export default function App() {
           <Route path="/min-reise/utvikling" element={<GrowthPage />} />
           <Route path="/konto" element={<Account />} />
           <Route path="/mentorpanel" element={<MentorPanel />} />
+          <Route path="/muhasabah" element={<MuhasabahHome />} />
+          <Route path="/muhasabah/om" element={<MuhasabahIntro />} />
+          <Route path="/muhasabah/dagens" element={<MuhasabahReflect />} />
+          <Route path="/muhasabah/dagbok" element={<Diary />} />
+          <Route path="/muhasabah/kalender" element={<CalendarPage />} />
+          <Route path="/muhasabah/ukentlig" element={<WeeklyPage />} />
+          <Route path="/muhasabah/mal" element={<GoalsPage />} />
           <Route path="/ressursbank" element={<Resources />} />
           <Route path="/om" element={<About />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
+      </MuhasabahProvider>
       </JourneyProvider>
     </HashRouter>
   );

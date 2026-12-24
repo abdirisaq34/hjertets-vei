@@ -1,8 +1,9 @@
 // Kontoinnstillinger: profil, mentorsamtykke, eksport, sletting og utlogging.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRound, ShieldCheck, Download, Trash2, LogOut, Users, Lock, AlertTriangle, LogIn } from "lucide-react";
+import { UserRound, ShieldCheck, Download, Trash2, LogOut, Users, Lock, AlertTriangle, LogIn, BookHeart } from "lucide-react";
 import { useJourney } from "../journey/JourneyProvider";
+import { useMuhasabah } from "../muhasabah/MuhasabahProvider";
 import { CONSENT_CATS, ops, hasData } from "../journey/model";
 import { JourneyShell, Card, Avatar, fmtDate, GuestNotice } from "../components/Journey";
 import { saveFile, today } from "../lib/download";
@@ -69,10 +70,12 @@ function Confirm({ label, warn, onConfirm, testid, icon: I = Trash2 }) {
 
 export default function Account() {
   const { auth, state, signOut, exportData, wipeData, removeAccount, canLogin } = useJourney();
+  const mu = useMuhasabah();
   const [msg, setMsg] = useState("");
+  const muHas = mu.state.entries.length + mu.state.goals.length > 0;
   const p = auth.profile;
   const doExport = async () => {
-    try { await saveFile(`hjerteakademi-mine-data-${today()}.json`, JSON.stringify(exportData(), null, 2), "application/json"); setMsg("Dataene dine er lastet ned som en JSON-fil."); }
+    try { await saveFile(`hjerteakademi-mine-data-${today()}.json`, JSON.stringify({ ...exportData(), muhasabah: mu.exportAll() }, null, 2), "application/json"); setMsg("Dataene dine er lastet ned som en JSON-fil."); }
     catch { setMsg("Nedlastingen var ikke mulig i denne visningen."); }
   };
   return (
@@ -106,9 +109,18 @@ export default function Account() {
           <p className="text-ink/85">{auth.isUser ? "Dataene dine lagres i kontoen og er bare synlige for deg – og for en mentor i kategoriene du selv har valgt." : "Som gjest lagres dataene bare midlertidig i nettleseren og sendes ikke noe sted."}</p>
           <div className="flex flex-wrap gap-3 mt-4">
             <button className="btn btn-line" onClick={doExport} data-testid="account-export"><Download size={18} /> Eksporter mine data</button>
-            {hasData(state) && <Confirm label="Slett alle mine lagrede data" testid="account-wipe" warn={auth.isUser ? "Alle fremgang, testresultater, notater, bokmerker, analyser og slagplaner slettes permanent fra kontoen din. Kontoen beholdes." : "Alle midlertidige data i denne nettleseren slettes."} onConfirm={async () => { await wipeData(); setMsg("Dataene dine er slettet."); }} />}
+            {(hasData(state) || muHas) && <Confirm label="Slett alle mine lagrede data" testid="account-wipe" warn={auth.isUser ? "Alle fremgang, testresultater, notater, bokmerker, analyser, slagplaner og Muhāsabah-refleksjoner slettes permanent fra kontoen din. Kontoen beholdes." : "Alle midlertidige data i denne nettleseren slettes."} onConfirm={async () => { await wipeData(); if (auth.mode !== "cloud") await mu.withdrawConsent(); setMsg("Dataene dine er slettet."); }} />}
           </div>
           {msg && <p className="text-sm text-rich mt-3" role="status" data-testid="account-msg">{msg}</p>}
+        </Card>
+
+        <Card icon={BookHeart} title="Muhāsabah" id="account-muhasabah">
+          <p className="text-ink/85" data-testid="account-mu-storage"><b>{mu.storage.label}.</b> {mu.storage.detail}</p>
+          <p className="text-sm text-ink/75 mt-2">Samtykket til lagring av refleksjoner er atskilt fra mentorsamtykket. Mentorsamtykket gir aldri tilgang til Muhāsabah – du deler eventuelt én bestemt refleksjon fra dagboken.</p>
+          <div className="flex flex-wrap gap-3 mt-4">
+            <Link to="/muhasabah/dagbok" className="btn btn-line"><BookHeart size={18} /> Min dagbok</Link>
+            {mu.canStore && auth.isUser && <Confirm label="Trekk tilbake samtykket og slett refleksjonene" testid="account-mu-withdraw" warn="Alle Muhāsabah-refleksjoner, mål og delinger slettes permanent, og nye refleksjoner lagres ikke før du samtykker på nytt. Dette kan ikke angres." onConfirm={async () => { try { await mu.withdrawConsent(); setMsg("Samtykket er trukket tilbake, og refleksjonene er slettet."); } catch { setMsg("Kunne ikke slette refleksjonene. Prøv igjen."); } }} />}
+          </div>
         </Card>
 
         {auth.isUser && (

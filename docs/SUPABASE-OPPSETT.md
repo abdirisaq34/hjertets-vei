@@ -27,6 +27,49 @@ med en ærlig melding.
    ```
    Du skal se 12 tabeller med `rowsecurity = true`, og én rad med rollen `admin`.
 
+### 2b. Muhāsabah (Hjerteakademiet 3.0) – ny migrasjon
+Gjelder et prosjekt der migrasjonen over allerede er kjørt (som `hjerteakademiet-dev`).
+Muhāsabah består av **tre migrasjonsfiler som kjøres i denne rekkefølgen**. Ingen av dem
+endrer eller sletter eksisterende data, og begge starter med `begin;` og slutter med
+`commit;`. Lim inn hver fil hel i **SQL Editor → New query** og trykk **Run**. Ved feil rulles
+hele filen tilbake.
+
+| Fil | Innhold | Kjøres |
+|---|---|---|
+| `20261223000000_muhasabah.sql` | tabeller, kolonne, RLS, funksjoner (første versjon) | én gang |
+| `20261223120000_muhasabah_samtykke_samtidighet.sql` | sletting ved tilbaketrukket samtykke (også direkte via API-et), fast låserekkefølge mot samtidig lagring, samtykkekrav i mentorreglene | etter den første; trygg å kjøre flere ganger |
+| `20261224000000_muhasabah_samtykke_personvern.sql` | samtykkestatus kan ikke hentes for andre gjennom RPC; fast `search_path` for `touch_updated_at` | etter de to første; trygg å kjøre flere ganger |
+
+**Oppgraderingsvei:**
+- *Ny installasjon:* kjør alle tre filene, i rekkefølge.
+- *Prosjekt der de to første er kjørt* (som `hjerteakademiet-dev`): kjør bare den tredje.
+- *Prosjekt der bare den første er kjørt:* kjør den andre og den tredje.
+- Den første filen skal ikke kjøres på nytt (den feiler da med «already exists» og rulles
+  tilbake uten skade). Begge veier gir nøyaktig samme databaseskjema; dette er testet ved å
+  sammenligne `pg_dump --schema-only`.
+- Endringer i Muhāsabah-databasen legges alltid i en **ny** migrasjonsfil med senere
+  tidsstempel. En fil som er kjørt i et prosjekt, endres ikke.
+
+1. Ta gjerne en sikkerhetskopi først (Database → Backups), eller kjør i et testprosjekt.
+2. Kjør filene som beskrevet over.
+3. Til sammen legger de til kolonnen `user_state.muhasabah_consent_at` og tabellene
+   `muhasabah_entries`, `muhasabah_goals` og `muhasabah_shares`, med RLS, eksplisitte
+   `grant`-er, triggere og funksjonene `muhasabah_mentors()`, `muhasabah_withdraw()`,
+   `muhasabah_consented()`, `muhasabah_has_consent()`, `muhasabah_lock_consent()` og
+   `muhasabah_consent_withdrawn()`.
+4. Kontroll:
+   ```sql
+   select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'muhasabah%';
+   ```
+   Tre tabeller med `rowsecurity = true`. Sjekk også at oppgraderingen er kjørt:
+   ```sql
+   select count(*) from pg_trigger where not tgisinternal and tgname in
+     ('muhasabah_entries_lock', 'muhasabah_goals_lock', 'user_state_muhasabah_withdrawn');
+   ```
+   Skal gi `3`. Til slutt: **Advisors → Security**.
+5. Før migrasjonen er kjørt, viser appen «Muhāsabah er ennå ikke aktivert i databasen»
+   for innloggede brukere og lagrer ingenting permanent. Resten av akademiet virker som før.
+
 ## 3. Google OAuth-klient (Google Cloud Console)
 1. console.cloud.google.com → opprett et prosjekt (gratis).
 2. **APIs & Services → OAuth consent screen**: velg *External*, appnavn
@@ -69,9 +112,20 @@ med en ærlig melding.
   (`mentor_consent`). Private notater og bokmerker deles aldri. Tilbaketrukket samtykke
   virker umiddelbart.
 - Gjester lagres aldri i databasen.
+- **Muhāsabah:** refleksjoner lagres bare etter et eget samtykke (`muhasabah_consent_at`),
+  atskilt fra mentorsamtykket. Bare eieren leser dem. Verken mentor- eller
+  administratorrollen gir tilgang. En mentor ser bare en *ferdig* refleksjon som eleven har
+  delt eksplisitt med nettopp den mentoren (`muhasabah_shares`), kun lesing. Sletting av
+  delingen, å gjøre refleksjonen om til utkast, å miste mentorrollen eller at eleven trekker
+  tilbake samtykket, stenger tilgangen umiddelbart. Data er beskyttet av RLS, men ikke
+  ende-til-ende-kryptert.
+- **Tilbaketrukket samtykke** sletter alle Muhāsabah-data i databasen, også når kolonnen
+  `muhasabah_consent_at` settes til `null` direkte gjennom API-et (trigger). Lagring og
+  tilbaketrekking låser i fast rekkefølge, så samtidig autolagring fra en annen fane eller
+  enhet verken overlever tilbaketrekkingen eller gir deadlock.
 - Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
 
 ## Testing
-- RLS-regler (55 påstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
+- RLS-regler (55 + 52 Muhāsabah-påstander + 15 samtidighetspåstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
   `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
-- Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md`.
+- Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md` (`cloud.e2e.mjs` og `muhasabah.e2e.mjs`).

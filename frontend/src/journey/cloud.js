@@ -2,6 +2,7 @@
 // med Row Level Security (se supabase/migrations). Klienten bruker bare den
 // offentlige «anon»-nøkkelen; ingen hemmelige nøkler finnes i frontend.
 import { emptyState, EMPTY_CONSENT } from "./model";
+import { isMissing } from "../muhasabah/store";
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 
@@ -177,5 +178,7 @@ export async function wipeOwn(sb, userId) {
     must(await sb.from(t).delete().match(u));
   }
   must(await sb.from("user_state").upsert({ ...u, last_module: null, last_lesson: null, last_path: null, last_at: null, analysis_draft: null }, { onConflict: "user_id" }));
+  // Muhāsabah: refleksjoner, mål og delinger slettes, og lagringssamtykket fjernes.
+  { const r = await sb.rpc("muhasabah_withdraw"); if (r.error && !isMissing(r.error)) throw r.error; }
   must(await sb.from("mentor_consent").upsert({ ...u, enabled: false, share_progress: false, share_quizzes: false, share_notes: false, share_analyses: false, share_plans: false, consented_at: null }, { onConflict: "user_id" }));
 }
