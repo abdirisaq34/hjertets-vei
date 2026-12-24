@@ -30,3 +30,7 @@ export function useI18n() {
 export function useContent() {
   return getContent(useLang());
 }
+
+// Innhold på gjeldende språk utenfor hooks (komponenten må selv abonnere via useI18n/useLang).
+export const contentNow = () => getContent(getLang());
+export const getModuleNow = (slug) => getContent(getLang()).getModule(slug);
