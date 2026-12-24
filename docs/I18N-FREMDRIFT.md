@@ -77,7 +77,7 @@ Sist oppdatert etter fase F.
   - Røyktest (en/so): alle sju Muhāsabah-sider er uten norsk UI-tekst. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast, og `lang` oppdateres. Det var ingen sidefeil.
 - **Fase C–D (pågår):** én fil per modul i `i18n/content/<språk>/diseases/<slug>.js`. `null` står for blokker som bare har ID-er (vers, hadith, diagram, bok).
   - Arbeidsflyt: `node scratchpad/dz/skel.mjs <slug>` gir et tekstskjelett. Deretter skrives en- og so-filen, `mkidx.sh` lager `index.js`, og `chk.sh` kjører kontrollen, som skal vise x/x.
-  - Ferdig: riya, kibr, hasad. Neste: ujb, sumah, jah (diseasesB), så hiqd, dhann, bukhl, ghaflah (diseasesC) og modul 1.
+  - Ferdig: riya, kibr, hasad, ujb, sumah, jah, hiqd. Neste: dhann, bukhl, ghaflah (diseasesC) og modul 1.
 - **Gjenstår i fase C–D:**
   - Innholdet i `i18n/content/<språk>/` (meta, struktur, modul 1, sykdomsmodulene, kilder, bøker og quizer).
   - Sjekkskriptet skal vise 100 %.
