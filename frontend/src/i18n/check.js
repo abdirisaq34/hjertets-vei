@@ -12,7 +12,9 @@ export const TARGETS = ["en", "so"];
 const NB_WORDS = /\b(og|ikke|deg|dine|ditt|eller|hjertet|hvordan|hvorfor|også|ingen|skal|kunne|gjennom|mellom|denne|dette|disse|refleksjon|samtykke|lagret|slagplan|leksjon|kunnskapstest|innlogget|velg|lukk|avbryt)\b|[æøåÆØÅ]/;
 // Translitterasjoner og navn som legitimt kan inneholde slike tegn (ingen i dag).
 const ALLOWED = [/Dawah Teamet?s?/];
-export const looksNorwegian = (s) => typeof s === "string" && NB_WORDS.test(ALLOWED.reduce((x, r) => x.replace(r, ""), s));
+// «og» er et vanlig somalisk ord («vet»), så det teller ikke som norsk i somalisk tekst.
+const SO_FALSE = /\bog\b/g;
+export const looksNorwegian = (s, lang) => typeof s === "string" && NB_WORDS.test(ALLOWED.reduce((x, r) => x.replace(r, ""), lang === "so" ? s.replace(SO_FALSE, "") : s));
 
 const placeholders = (s) => (typeof s === "string" ? [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",") : Object.values(s || {}).map(placeholders).join("|"));
 const numbersIn = (s) => (String(s).match(/\d+/g) || []).join(",");
@@ -31,7 +33,7 @@ export function checkUI(lang) {
       if (Array.isArray(v) && (!Array.isArray(x) || x.length !== v.length)) { out.missing.push(`${id} (listelengde)`); return; }
       if (placeholders(v) !== placeholders(Array.isArray(x) ? x.join(" ") : x) && !Array.isArray(v)) out.placeholder.push(id);
       const flat = typeof x === "object" ? JSON.stringify(x) : x;
-      if (looksNorwegian(flat)) out.norwegian.push(id);
+      if (looksNorwegian(flat, lang)) out.norwegian.push(id);
       out.done += 1;
     });
     Object.keys(tr).forEach((k) => { if (!(k in keys)) out.extra.push(`${ns}.${k}`); });
@@ -57,10 +59,10 @@ function idChanges(nb, tr, path = "", out = []) {
   return out;
 }
 
-function norwegianIn(tr, path = "", out = []) {
-  if (typeof tr === "string") { if (looksNorwegian(tr)) out.push(path); return out; }
-  if (Array.isArray(tr)) tr.forEach((v, i) => norwegianIn(v, `${path}[${i}]`, out));
-  else if (tr && typeof tr === "object") Object.keys(tr).forEach((k) => { if (k !== "ar") norwegianIn(tr[k], path ? `${path}.${k}` : k, out); });
+function norwegianIn(tr, path = "", out = [], lang) {
+  if (typeof tr === "string") { if (looksNorwegian(tr, lang)) out.push(path); return out; }
+  if (Array.isArray(tr)) tr.forEach((v, i) => norwegianIn(v, `${path}[${i}]`, out, lang));
+  else if (tr && typeof tr === "object") Object.keys(tr).forEach((k) => { if (k !== "ar") norwegianIn(tr[k], path ? `${path}.${k}` : k, out, lang); });
   return out;
 }
 
@@ -87,7 +89,7 @@ export function checkContent(lang) {
   const units = contentUnits().map((u) => {
     const tr = u.get(L);
     const c = coverage(u.nb, tr);
-    return { id: u.id, total: c.total, done: c.done, missing: c.missing, ids: idChanges(u.nb, tr, u.id), norwegian: norwegianIn(tr, u.id) };
+    return { id: u.id, total: c.total, done: c.done, missing: c.missing, ids: idChanges(u.nb, tr, u.id), norwegian: norwegianIn(tr, u.id, [], lang) };
   });
   return { units, sources: sourceNumbers(lang) };
 }

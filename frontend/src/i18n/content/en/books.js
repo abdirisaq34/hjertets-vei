@@ -1,1 +1,7 @@
-export const BOOKS = undefined; // TODO(en): ikke oversatt ennå
+// Resource bank (en). Titles, authors' names and PDF links are unchanged; only descriptions are translated.
+export const BOOKS = {
+  refinement: { title: "The Refinement of Character", author: "Imam Ibn Qudamah al-Maqdisi", desc: "An English edition connected with Ibn Qudamah's work on character and inner qualities. The book deals with how bad qualities can be recognised and replaced with good character through knowledge, practice and self-discipline." },
+  discipline: { title: "Discipline: The Path to Spiritual Growth", author: "Imam Ibn Qudamah al-Maqdisi", desc: "The academy's most central source for the teaching on diseases of the heart and methods of treatment. The classical tradition to which the book belongs deals with diseases such as riya, kibr, ujb, hasad and love of status, and explains both their roots and their cure." },
+  inner: { title: "The Inner Secrets of Worship", author: "Imam Ibn Qudamah al-Maqdisi", desc: "On the inner dimension of worship: how prayer, fasting, charity and recitation of the Qur'an come alive when the heart is present and the intention is sincere." },
+  purification: { title: "Purification of the Soul", author: "Attributed to Imam Ibn Qudamah al-Maqdisi (according to the file name)", desc: "On the purification of the soul, self-examination and the path towards a living heart. Note: there are several English books with this title, and the attribution of authorship should be checked in the PDF edition itself." },
+};
