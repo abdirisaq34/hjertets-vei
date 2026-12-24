@@ -169,7 +169,7 @@ export function StorageNotice({ compact = false }) {
 
 // ───────── Små elementer ─────────
 export function VerseCard({ k, className = "", dark = false }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { verse } = useMuhasabahContent();
   const v = verse(k);
   if (!v) return null;
@@ -178,6 +178,7 @@ export function VerseCard({ k, className = "", dark = false }) {
       <p className={`ar text-xl leading-[2] text-center ${dark ? "text-champ" : "text-em"}`}>{v.ar}</p>
       <blockquote className={`italic text-center text-[.97rem] mt-1 ${dark ? "text-ivory/90" : "text-ink/85"}`}>{t("mucomp.quote", { q: v.no })}</blockquote>
       <figcaption className={`text-center text-xs mt-1 ${dark ? "text-champ/80" : "text-rich"}`}>— {v.ref}</figcaption>
+      {lang !== "nb" && <p className={`text-center text-[11px] mt-1 ${dark ? "text-ivory/60" : "text-rich/70"}`}>{t("blocks.meaningLabel")}</p>}
     </figure>
   );
 }
