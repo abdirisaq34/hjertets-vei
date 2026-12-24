@@ -52,10 +52,10 @@ dem på. Ingenting sendes til eksterne oversettelses- eller AI-tjenester. Ingen 
 | Fase | Status |
 |---|---|
 | A – Kartlegging og språkarkitektur | ✅ Ferdig |
-| B – Brukergrensesnitt (en, so) | ⏳ Pågår |
+| B – Brukergrensesnitt (en, so) | ⏳ Nesten ferdig: alle sider unntatt Muhāsabah (fase F) og enkelte meldinger i providerne |
 | C – Undervisningsinnhold | ⬜ |
 | D – Quizer | ⬜ |
-| E – Hjerteanalyse og slagplan | ⬜ |
+| E – Hjerteanalyse og slagplan | ✅ Motortekster, sider, utskrift og eksport. Tekst fra modulene (kurer, øvelser, deltitler) følger fase C |
 | F – Muhāsabah | ⬜ |
 | G – Min reise, mentorpanel, profil, samtykke, ressursbank | ⬜ |
 | H – Automatisert kontroll og funksjonstesting | ⬜ |
@@ -63,8 +63,23 @@ dem på. Ingenting sendes til eksterne oversettelses- eller AI-tjenester. Ingen 
 
 ## Kontrollpunkt – her fortsetter arbeidet
 
-- Fase B: trekk ut tekst fil for fil (se kartleggingen) til `i18n/ui/nb/<navnerom>.js` og oversett til `en` og `so`.
-- Etter hver fil: `CI=true yarn test --watchAll=false src/i18n` (strukturtester) og `yarn i18n:sjekk`.
+Sist oppdatert etter fase E.
+
+- **Fase E (ferdig):**
+  - Den låste motoren (`data/analysis.js`) er uendret. `i18n/analysis/` oversetter resultatet etter beregningen, så tall, nivåer, prioriteringer og dager er like på alle språk.
+  - `catalog.js` er en ordrett kopi av motorens tekster, og testen kontrollerer at hver tekst finnes i motoren.
+  - Oversettelsene ligger i `i18n/content/{en,so}/analysis.js`.
+  - `planView` gir planen på valgt språk. Det gjelder slagplanen, Min reise, mentorpanelet og Muhāsabah.
+  - Testen `i18n/analysis.test.js` går gjennom 500+ svarkombinasjoner og krever at alle motorens egne tekster er oversatt.
+  - Tekst som kommer fra modulinnholdet, faller tilbake til norsk til fase C er gjort. Testen krever da 0 mangler med `I18N_FULL=1`.
+- **Neste: fase F:**
+  - `data/muhasabah.js` (speiles i `i18n/content/<språk>/muhasabah.js`).
+  - `pages/Muhasabah.jsx`, `pages/MuhasabahReflect.jsx` og `components/Muhasabah.jsx`.
+  - Meldingene i `muhasabah/MuhasabahProvider.jsx`, `muhasabah/model.js` og `journey/JourneyProvider.jsx`.
+- **Deretter fase C–D:**
+  - Innholdet i `i18n/content/<språk>/` (meta, struktur, modul 1, sykdomsmodulene, kilder, bøker og quizer).
+  - Sjekkskriptet skal vise 100 %.
+- **Etter hver fil:** `CI=true yarn test --watchAll=false src/i18n src/data src/journey src/muhasabah` og `CI=false yarn build`.
 
 ## Unntak utenfor vår kontroll
 

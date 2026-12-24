@@ -5,6 +5,7 @@ import { pad, label } from "../data";
 import { getContent } from "../i18n/content";
 import { getLang, t } from "../i18n/core";
 import { analyze, buildPlan } from "../data/analysis";
+import { localizePlan } from "../i18n/analysis";
 
 // ───────── Katalog (stabile identifikatorer fra eksisterende datastruktur) ─────────
 // Modul-id = modulens slug (f.eks. «riya»). Leksjons-id = delens slug (f.eks. «kur-2»).
@@ -207,14 +208,15 @@ export function activePlan(s) {
   return a ? { ...p, analysis: a } : null;
 }
 
-// Beregner analyse og slagplan med den uendrede motoren.
-export function planView(s, planId) {
+// Beregner analyse og slagplan med den uendrede motoren. Teksten i planen vises på
+// valgt språk (oversettes etter beregningen); dager, ID-er og avkrysninger er de samme.
+export function planView(s, planId, lang = getLang()) {
   const p = planId ? s.plans.find((x) => x.id === planId) : activePlan(s);
   if (!p) return null;
   const a = s.analyses.find((x) => x.id === p.analysisId);
   if (!a) return null;
   const an = analyze(a.answers, a.date);
-  const plan = buildPlan(an);
+  const plan = localizePlan(buildPlan(an), lang);
   const done = plan.days.filter((d) => p.checks[d.id]).length;
   const current = (plan.days.find((d) => !p.checks[d.id]) || plan.days[plan.days.length - 1]);
   return { record: p, analysis: a, an, plan, done, pct: Math.round((done / plan.days.length) * 100), current };

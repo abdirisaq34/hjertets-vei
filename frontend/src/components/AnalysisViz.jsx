@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Heart } from "lucide-react";
-import { getModule } from "../data";
-import { LEVELS, fmtMean } from "../data/analysis";
+import { LEVELS } from "../data/analysis";
+import { useI18n, useContent } from "../i18n";
+import { levelShort, levelFull } from "../i18n/analysis";
 
-export const levelName = (li) => (li >= 0 ? LEVELS[li][1].replace(" selvrapportert utfordring", "") : "For få svar");
+// Nivånavn på valgt språk (komponenten som bruker den, abonnerer på språket via useI18n).
+export const levelName = (li) => levelShort(li);
 export const levelColor = (li) => (li >= 0 ? LEVELS[li][2] : "#b9ae97");
 export const levelInk = (li) => (li >= 0 ? LEVELS[li][3] : "#7a705c");
 
@@ -12,13 +14,15 @@ const f = (n) => n.toFixed(1);
 
 // Radardiagram: ti akser (én per hjertesykdom), skala 1–5 fra sentrum og ut.
 export function RadarChart({ results, className = "" }) {
+  const { t, fmtMean } = useI18n();
+  const { getModule } = useContent();
   const R = 160, n = results.length;
   const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const ring = (k) => results.map((_, i) => polar((k / 5) * R, ang(i)).map(f).join(",")).join(" ");
   const pts = results.map((r, i) => polar(((r.mean || 0) / 5) * R, ang(i)));
   return (
     <figure className={className} data-testid="radar-chart">
-      <svg viewBox="-300 -212 600 428" className="w-full h-auto" role="img" aria-label="Radardiagram med gjennomsnittlig svar for hver av de ti hjertesykdommene">
+      <svg viewBox="-300 -212 600 428" className="w-full h-auto" role="img" aria-label={t("viz.radarAria")}>
         {[1, 2, 3, 4, 5].map((k) => <polygon key={k} points={ring(k)} fill={k === 5 ? "#fbf5e6" : "none"} stroke="#C9A45C" strokeOpacity={k === 5 ? 0.7 : 0.35} />)}
         {results.map((_, i) => { const [x, y] = polar(R, ang(i)); return <line key={i} x1="0" y1="0" x2={f(x)} y2={f(y)} stroke="#C9A45C" strokeOpacity=".35" />; })}
         <polygon points={pts.map((p) => p.map(f).join(",")).join(" ")} fill="#2f7a5a" fillOpacity=".38" stroke="#104536" strokeWidth="2.2" strokeLinejoin="round" />
@@ -40,11 +44,13 @@ export function RadarChart({ results, className = "" }) {
 
 // Resultattabell: alle ti sortert fra høyest til lavest gjennomsnitt.
 export function ResultTable({ results }) {
+  const { t, fmtMean } = useI18n();
+  const { getModule } = useContent();
   const sorted = [...results].sort((a, b) => (b.mean || 0) - (a.mean || 0));
   return (
     <div data-testid="result-table">
       <div className="grid grid-cols-[minmax(0,1fr)_56px_84px] sm:grid-cols-[minmax(0,1.5fr)_70px_86px_minmax(0,1fr)] gap-x-3 text-xs text-rich border-b border-gold/40 pb-1.5 mb-1">
-        <span className="pl-6">Hjertesykdom</span><span className="text-right sm:text-center">Snitt (1–5)</span><span>Nivå</span><span className="hidden sm:block" />
+        <span className="pl-6">{t("viz.colDisease")}</span><span className="text-right sm:text-center">{t("viz.colMean")}</span><span>{t("viz.colLevel")}</span><span className="hidden sm:block" />
       </div>
       <ol>
         {sorted.map((r) => {
@@ -65,12 +71,14 @@ export function ResultTable({ results }) {
           );
         })}
       </ol>
-      <p className="text-xs text-rich/80 mt-3">Snitt er gjennomsnittet av dine svar på fem utsagn (1 = aldri, 5 = svært ofte). Det beskriver dine egne svar, ikke en målt størrelse.</p>
+      <p className="text-xs text-rich/80 mt-3">{t("viz.meanNote")}</p>
     </div>
   );
 }
 
 export function PriorityList({ an, onMore }) {
+  const { t, fmtMean } = useI18n();
+  const { getModule } = useContent();
   return (
     <div data-testid="priority-list">
       <ol className="space-y-3">
@@ -81,13 +89,13 @@ export function PriorityList({ an, onMore }) {
               <span className="w-10 h-10 shrink-0 rounded-full grid place-items-center font-display text-xl font-bold text-em bg-[radial-gradient(circle,#F2D897,#C9A45C)] border border-[#a9843f]">{k + 1}</span>
               <div className="min-w-0">
                 <div className="font-display text-xl font-semibold text-em leading-tight">{m.name} <span className="text-base text-rich">({fmtMean(r.mean)})</span></div>
-                <div className="text-xs" style={{ color: levelInk(r.li) }}>{levelName(r.li)} selvrapportert utfordring</div>
+                <div className="text-xs" style={{ color: levelInk(r.li) }}>{levelFull(r.li)}</div>
               </div>
             </li>
           );
         })}
       </ol>
-      {onMore && <button onClick={onMore} className="btn btn-em w-full mt-4 no-print" data-testid="report-more">Se full dybdeanalyse <ArrowRight size={18} className="rotate-90" /></button>}
+      {onMore && <button onClick={onMore} className="btn btn-em w-full mt-4 no-print" data-testid="report-more">{t("viz.more")} <ArrowRight size={18} className="rotate-90" /></button>}
     </div>
   );
 }
@@ -101,7 +109,9 @@ export function LevelMeter({ li }) {
 }
 
 export function ModuleLink({ cat, children }) {
-  return <Link to={`/moduler/${cat}`} className="inline-flex items-center gap-1 text-rich underline decoration-gold/60 underline-offset-2 hover:text-gold">{children || `Modul: ${getModule(cat).name}`} <ArrowRight size={14} /></Link>;
+  const { t } = useI18n();
+  const { getModule } = useContent();
+  return <Link to={`/moduler/${cat}`} className="inline-flex items-center gap-1 text-rich underline decoration-gold/60 underline-offset-2 hover:text-gold">{children || t("viz.moduleLink", { name: getModule(cat).name })} <ArrowRight size={14} /></Link>;
 }
 
 // Gyllent hjerte (illustrasjon på introduksjonssiden).
