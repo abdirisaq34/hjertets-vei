@@ -1,0 +1,15 @@
+export const muprov = {
+  laster_label: "Waa la soo qaadayaa milicsiyadaada …",
+  gjest_label: "Ku meel gaar ah tabkan",
+  gjest_detail: "Marti ahaan, milicsiyadaada waxaa lagu kaydiyaa tabkan biraawsarka oo keliya, waxayna lumayaan marka tabka la xiro. Waxba looma diro kaydka xogta. Dhoofi milicsiyadaada haddii aad rabto inaad hayso.",
+  demo_label: "Xog tijaabo ah",
+  demo_detail: "Habka bandhigga: milicsiyo male-awaal ah oo ku jira tabkan oo keliya.",
+  minne_label: "Lama kaydin",
+  minne_detail: "Waad gashay, laakiin ma aadan oggolaan kaydinta milicsiyada. Waxa aad qorto waxay jiraan oo keliya ilaa aad bogga dib u furto ama aad ka baxdo.",
+  sky_label: "Si gaar ah ayaa loogu kaydiyey akoonkaaga",
+  sky_detail: "Milicsiyadaada waxaa lagu kaydiyaa akoonkaaga ee kaydka xogta Akadeemiyada Qalbiga (Supabase), waxaana ilaaliya xeerar gelitaan, si adiga keliya aad u akhrin karto. Lama sir-qarin dhammaadka ilaa dhammaadka. Lataliyuhu wuxuu arkaa oo keliya milicsi aad adigu la wadaagto.",
+  utilgjengelig_label: "Lama hawlgelin",
+  utilgjengelig_detail: "Muhāsabah weli lagama hawlgelin kaydka xogta. Waxa aad qorto si joogto ah looma kaydinayo ilaa maamuluhu uu fuliyo cusboonaysiinta kaydka xogta.",
+  loadError: "Ma aanan soo heli karin milicsiyadaada. Hubi xiriirka internetka oo bogga dib u fur.",
+  saveError: "Isbeddelka weli lama kaydin. Si toos ah ayaan mar kale isku dayi doonnaa.",
+};

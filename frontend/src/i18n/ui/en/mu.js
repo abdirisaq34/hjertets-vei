@@ -1,0 +1,16 @@
+export const mu = {
+  kind_kort: "Short muhāsabah",
+  kind_grundig: "Thorough muhāsabah",
+  kind_fri: "Free reflection",
+  kind_ukentlig: "Weekly muhāsabah",
+  status_utkast: "Draft",
+  status_ferdig: "Completed",
+  situationN: "Situation {n}",
+  chosenTheme: "(chosen as a theme)",
+  intentionN: "Intention {n}",
+  whole: "My overall reflection",
+  exportHeading: "My reflections",
+  exportText: "Muhāsabah – Dawah Team's Heart Academy. Exported {date}. These are your private reflections.",
+  exportEmpty: "No reflections.",
+  cureLabel: "Cure {n} – {t}",
+};

@@ -98,6 +98,9 @@ export function t(key, vars, lang = current) {
 // Lister (for eksempel faste svarskalaer) returneres uendret.
 export const tl = (key, lang = current) => { const v = lookup(lang, key); if (v === undefined) { if (lang !== DEFAULT_LANG) reportMissing(lang, `ui:${key}`); return lookup(DEFAULT_LANG, key); } return v; };
 
+// Feilmeldinger lagres som nøkkel (eller { key, vars }) og oversettes ved visning.
+export const errText = (err, lang = current) => (err == null ? "" : typeof err === "string" ? t(err, null, lang) : t(err.key, err.vars, lang));
+
 // ───────── Formatering ─────────
 const loc = (lang) => langInfo(lang).locale;
 export function fmtDate(d, opts = { day: "numeric", month: "long", year: "numeric" }, lang = current) {

@@ -1,0 +1,15 @@
+export const muprov = {
+  laster_label: "Henter refleksjonene …",
+  gjest_label: "Midlertidig i denne fanen",
+  gjest_detail: "Som gjest lagres refleksjonene bare i denne nettleserfanen og forsvinner når fanen lukkes. Ingenting sendes til databasen. Eksporter refleksjonene om du vil ta vare på dem.",
+  demo_label: "Demodata",
+  demo_detail: "Demonstrasjonsmodus: fiktive refleksjoner som bare finnes i denne fanen.",
+  minne_label: "Ikke lagret",
+  minne_detail: "Du er logget inn, men har ikke gitt samtykke til lagring av refleksjoner. Det du skriver, finnes bare til du laster siden på nytt eller logger ut.",
+  sky_label: "Lagret privat i kontoen",
+  sky_detail: "Refleksjonene lagres i kontoen din i Hjerteakademiets database (Supabase) og er beskyttet av tilgangsregler, slik at bare du kan lese dem. De er ikke ende-til-ende-kryptert. Mentoren ser bare en refleksjon du selv deler.",
+  utilgjengelig_label: "Ikke aktivert",
+  utilgjengelig_detail: "Muhāsabah er ennå ikke aktivert i databasen. Det du skriver, lagres ikke permanent før administrator har kjørt databaseoppdateringen.",
+  loadError: "Vi fikk ikke hentet refleksjonene dine. Kontroller nettforbindelsen og last siden på nytt.",
+  saveError: "Endringen er ikke lagret ennå. Vi prøver igjen automatisk.",
+};

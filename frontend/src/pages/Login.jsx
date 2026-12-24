@@ -8,6 +8,7 @@ import { IMG } from "../data/images";
 import { Divider, Emblem } from "../components/Ornaments";
 import { Avatar } from "../components/Journey";
 import { useI18n } from "../i18n";
+import { errText } from "../i18n/core";
 
 export function GoogleG({ size = 22 }) {
   return (
@@ -98,7 +99,7 @@ export default function Login() {
                     <span className="text-left leading-tight"><span className="block font-display text-2xl font-semibold text-champ">{t("login.guest")}</span><span className="block text-sm text-ivory/80">{t("login.noAccount")}</span></span>
                   </Link>
                 )}
-              {auth.error && <p className="text-sm text-[#ffd2b8] flex gap-2" role="alert" data-testid="login-error"><AlertTriangle size={17} className="shrink-0 mt-0.5" />{auth.error}</p>}
+              {auth.error && <p className="text-sm text-[#ffd2b8] flex gap-2" role="alert" data-testid="login-error"><AlertTriangle size={17} className="shrink-0 mt-0.5" />{errText(auth.error)}</p>}
               {notConfigured && <p className="text-sm text-ivory/75 flex gap-2" data-testid="login-not-configured"><Info size={17} className="shrink-0 mt-0.5 text-champ" />{t("login.notConfigured")}</p>}
             </div>
           </div>

@@ -52,31 +52,30 @@ dem på. Ingenting sendes til eksterne oversettelses- eller AI-tjenester. Ingen 
 | Fase | Status |
 |---|---|
 | A – Kartlegging og språkarkitektur | ✅ Ferdig |
-| B – Brukergrensesnitt (en, so) | ⏳ Nesten ferdig: alle sider unntatt Muhāsabah (fase F) og enkelte meldinger i providerne |
+| B – Brukergrensesnitt (en, so) | ⏳ Nesten ferdig: alle sider og providermeldinger. Gjenstår: siste gjennomgang av `App.js` og restfunn fra `scan.py` |
 | C – Undervisningsinnhold | ⬜ |
 | D – Quizer | ⬜ |
 | E – Hjerteanalyse og slagplan | ✅ Motortekster, sider, utskrift og eksport. Tekst fra modulene (kurer, øvelser, deltitler) følger fase C |
-| F – Muhāsabah | ⬜ |
+| F – Muhāsabah | ✅ Innhold, sider, modell, eksport og meldinger. Sykdomskort og koranvers fra `sources.js` følger fase C–D |
 | G – Min reise, mentorpanel, profil, samtykke, ressursbank | ⬜ |
 | H – Automatisert kontroll og funksjonstesting | ⬜ |
 | I – Dokumentasjon og klargjøring for kvalitetssikring | ⬜ |
 
 ## Kontrollpunkt – her fortsetter arbeidet
 
-Sist oppdatert etter fase E.
+Sist oppdatert etter fase F.
 
-- **Fase E (ferdig):**
-  - Den låste motoren (`data/analysis.js`) er uendret. `i18n/analysis/` oversetter resultatet etter beregningen, så tall, nivåer, prioriteringer og dager er like på alle språk.
-  - `catalog.js` er en ordrett kopi av motorens tekster, og testen kontrollerer at hver tekst finnes i motoren.
-  - Oversettelsene ligger i `i18n/content/{en,so}/analysis.js`.
-  - `planView` gir planen på valgt språk. Det gjelder slagplanen, Min reise, mentorpanelet og Muhāsabah.
-  - Testen `i18n/analysis.test.js` går gjennom 500+ svarkombinasjoner og krever at alle motorens egne tekster er oversatt.
-  - Tekst som kommer fra modulinnholdet, faller tilbake til norsk til fase C er gjort. Testen krever da 0 mangler med `I18N_FULL=1`.
-- **Neste: fase F:**
-  - `data/muhasabah.js` (speiles i `i18n/content/<språk>/muhasabah.js`).
-  - `pages/Muhasabah.jsx`, `pages/MuhasabahReflect.jsx` og `components/Muhasabah.jsx`.
-  - Meldingene i `muhasabah/MuhasabahProvider.jsx`, `muhasabah/model.js` og `journey/JourneyProvider.jsx`.
-- **Deretter fase C–D:**
+- **Fase E (ferdig):** Analysemotoren er låst og uendret. `i18n/analysis/` oversetter resultatet etter beregningen, og `planView(s, id, lang)` gir planen på valgt språk. Testen ligger i `i18n/analysis.test.js`.
+- **Fase F (ferdig):**
+  - Innholdet: `i18n/muhasabah.js` slår sammen `data/muhasabah.js` med `i18n/content/{en,so}/muhasabah.js`. Felles ID-sett `MU_IDS` sørger for at nøkler, ID-er, lenker og vers-ID-er er identiske. Lagrede refleksjoner virker dermed på alle språk.
+  - Sykdomskortene bygges fra modulinnholdet på valgt språk. De blir derfor helt oversatt når fase C er ferdig.
+  - Modellen: `KINDS` og `STATUS` lagres fortsatt på norsk som interne verdier. Visningen bruker `kindLabel` og `statusText`. Eksport (`entriesHtml`) har `lang` og datoer på valgt språk.
+  - Sidene bruker navnerommene `mucomp`, `mupage`, `mur`, `mu` og `muprov`.
+  - Feilmeldinger fra innlogging og synkronisering lagres som nøkler og oversettes ved visning med `errText` fra `i18n/core.js`.
+  - Brukerens egen tekst oversettes aldri.
+  - Testen ligger i `i18n/muhasabah.test.js`.
+  - Røyktest (en/so): alle sju Muhāsabah-sider er uten norsk UI-tekst. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast, og `lang` oppdateres. Det var ingen sidefeil.
+- **Neste: fase C–D** (største gjenstående del, ca. 2 300 tekstfelt):
   - Innholdet i `i18n/content/<språk>/` (meta, struktur, modul 1, sykdomsmodulene, kilder, bøker og quizer).
   - Sjekkskriptet skal vise 100 %.
 - **Etter hver fil:** `CI=true yarn test --watchAll=false src/i18n src/data src/journey src/muhasabah` og `CI=false yarn build`.

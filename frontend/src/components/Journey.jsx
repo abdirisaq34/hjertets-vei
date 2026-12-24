@@ -5,7 +5,7 @@ import { LayoutGrid, BookOpen, HeartPulse, CalendarCheck, NotebookPen, Bookmark,
 import { useJourney } from "../journey/JourneyProvider";
 import { MosqueSilhouette } from "./Ornaments";
 import { useI18n } from "../i18n";
-import { t as tr, fmtDate as fmtD } from "../i18n/core";
+import { t as tr, fmtDate as fmtD, errText } from "../i18n/core";
 
 // ───────── Datoformat ─────────
 // Datoer vises etter valgt språk (nb-NO, en-GB, so-SO).
@@ -106,7 +106,7 @@ export function SyncStatus({ className = "" }) {
   const { t } = useI18n();
   if (!auth.isUser) return null;
   if (auth.mode === "demo") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`}><FlaskConical size={13} /> {t("journey.demoData")}</span>;
-  if (sync.status === "error") return <span className={`text-xs text-[#f3b48a] inline-flex items-center gap-1 ${className}`} role="status"><CloudOff size={13} /> {sync.error}</span>;
+  if (sync.status === "error") return <span className={`text-xs text-[#f3b48a] inline-flex items-center gap-1 ${className}`} role="status"><CloudOff size={13} /> {errText(sync.error)}</span>;
   if (sync.status === "saving") return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Loader2 size={13} className="animate-spin" /> {t("notes.saving")}</span>;
   return <span className={`text-xs text-champ/80 inline-flex items-center gap-1 ${className}`} role="status"><Check size={13} /> {t("journey.savedAccount")}</span>;
 }

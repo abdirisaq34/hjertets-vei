@@ -22,7 +22,7 @@ function oauthErrorFromUrl() {
   try {
     const p = new URLSearchParams(window.location.search);
     const e = p.get("error_description") || p.get("error");
-    return e ? `Innloggingen ble ikke fullført (${e}).` : null;
+    return e ? { key: "jp.oauth", vars: { e } } : null;
   } catch { return null; }
 }
 
@@ -79,7 +79,7 @@ export function JourneyProvider({ children }) {
         queue.current.shift();
       } catch (e) {
         running.current = false;
-        setSync({ status: "error", error: "Endringen er ikke lagret ennå. Vi prøver igjen automatisk." });
+        setSync({ status: "error", error: "jp.saveError" });
         retry.current = setTimeout(() => pump(), 5000);
         return;
       }
@@ -152,7 +152,7 @@ export function JourneyProvider({ children }) {
         if (!live) return;
         userIdRef.current = null;
         setState(loadGuest());
-        setAuth({ status: "guest", mode: "cloud", profile: null, error: "Vi fikk ikke hentet kontoen din. Kontroller nettforbindelsen og prøv igjen. Du kan fortsatt bruke akademiet som gjest." });
+        setAuth({ status: "guest", mode: "cloud", profile: null, error: "jp.accountError" });
       }
     };
     const { data } = sb.auth.onAuthStateChange((event, session) => { setTimeout(() => handle(event, session), 0); });
@@ -169,7 +169,7 @@ export function JourneyProvider({ children }) {
       provider: "google",
       options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: "select_account" } },
     });
-    if (error) setAuth({ ...authRef.current, error: "Kunne ikke starte innloggingen med Google. Prøv igjen om litt." });
+    if (error) setAuth({ ...authRef.current, error: "jp.loginStartError" });
   }, [sb, loc, setAuth]);
 
   // Demomodus: fiktiv innlogging som aldri berører ekte data.
