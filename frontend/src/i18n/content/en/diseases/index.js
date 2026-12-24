@@ -1,5 +1,6 @@
 // Én fil per sykdomsmodul (speiler data/diseasesA–C.js, nøkkel = modulens slug).
+import { HASAD } from "./hasad";
 import { KIBR } from "./kibr";
 import { RIYA } from "./riya";
 
-export const DISEASES = { kibr: KIBR, riya: RIYA, };
+export const DISEASES = { hasad: HASAD, kibr: KIBR, riya: RIYA, };

@@ -53,8 +53,8 @@ dem på. Ingenting sendes til eksterne oversettelses- eller AI-tjenester. Ingen 
 |---|---|
 | A – Kartlegging og språkarkitektur | ✅ Ferdig |
 | B – Brukergrensesnitt (en, so) | ⏳ Nesten ferdig: alle sider og providermeldinger. Gjenstår: siste gjennomgang av `App.js` og restfunn fra `scan.py` |
-| C – Undervisningsinnhold | ⬜ |
-| D – Quizer | ⬜ |
+| C – Undervisningsinnhold | ⏳ Ferdig: modulnavn, struktur, ressursbank, koranvers og hadither, riya, kibr, hasad. Gjenstår: modul 1 og sju sykdomsmoduler |
+| D – Quizer | ⏳ Følger modulene (riya, kibr og hasad ferdig) |
 | E – Hjerteanalyse og slagplan | ✅ Motortekster, sider, utskrift og eksport. Tekst fra modulene (kurer, øvelser, deltitler) følger fase C |
 | F – Muhāsabah | ✅ Innhold, sider, modell, eksport og meldinger. Sykdomskort og koranvers fra `sources.js` følger fase C–D |
 | G – Min reise, mentorpanel, profil, samtykke, ressursbank | ⬜ |
@@ -75,7 +75,10 @@ Sist oppdatert etter fase F.
   - Brukerens egen tekst oversettes aldri.
   - Testen ligger i `i18n/muhasabah.test.js`.
   - Røyktest (en/so): alle sju Muhāsabah-sider er uten norsk UI-tekst. Ved språkbytte midt i en refleksjon beholdes adresse, tekst og utkast, og `lang` oppdateres. Det var ingen sidefeil.
-- **Neste: fase C–D** (største gjenstående del, ca. 2 300 tekstfelt):
+- **Fase C–D (pågår):** én fil per modul i `i18n/content/<språk>/diseases/<slug>.js`. `null` står for blokker som bare har ID-er (vers, hadith, diagram, bok).
+  - Arbeidsflyt: `node scratchpad/dz/skel.mjs <slug>` gir et tekstskjelett. Deretter skrives en- og so-filen, `mkidx.sh` lager `index.js`, og `chk.sh` kjører kontrollen, som skal vise x/x.
+  - Ferdig: riya, kibr, hasad. Neste: ujb, sumah, jah (diseasesB), så hiqd, dhann, bukhl, ghaflah (diseasesC) og modul 1.
+- **Gjenstår i fase C–D:**
   - Innholdet i `i18n/content/<språk>/` (meta, struktur, modul 1, sykdomsmodulene, kilder, bøker og quizer).
   - Sjekkskriptet skal vise 100 %.
 - **Etter hver fil:** `CI=true yarn test --watchAll=false src/i18n src/data src/journey src/muhasabah` og `CI=false yarn build`.
