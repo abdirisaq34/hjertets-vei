@@ -29,7 +29,7 @@ med en ærlig melding.
 
 ### 2b. Muhāsabah (Hjerteakademiet 3.0) – ny migrasjon
 Gjelder et prosjekt der migrasjonen over allerede er kjørt (som `hjerteakademiet-dev`).
-Muhāsabah består av **to migrasjonsfiler som kjøres i denne rekkefølgen**. Ingen av dem
+Muhāsabah består av **tre migrasjonsfiler som kjøres i denne rekkefølgen**. Ingen av dem
 endrer eller sletter eksisterende data, og begge starter med `begin;` og slutter med
 `commit;`. Lim inn hver fil hel i **SQL Editor → New query** og trykk **Run**. Ved feil rulles
 hele filen tilbake.
@@ -38,10 +38,12 @@ hele filen tilbake.
 |---|---|---|
 | `20261223000000_muhasabah.sql` | tabeller, kolonne, RLS, funksjoner (første versjon) | én gang |
 | `20261223120000_muhasabah_samtykke_samtidighet.sql` | sletting ved tilbaketrukket samtykke (også direkte via API-et), fast låserekkefølge mot samtidig lagring, samtykkekrav i mentorreglene | etter den første; trygg å kjøre flere ganger |
+| `20261224000000_muhasabah_samtykke_personvern.sql` | samtykkestatus kan ikke hentes for andre gjennom RPC; fast `search_path` for `touch_updated_at` | etter de to første; trygg å kjøre flere ganger |
 
 **Oppgraderingsvei:**
-- *Ny installasjon:* kjør begge filene, i rekkefølge.
-- *Prosjekt der første fil allerede er kjørt* (som `hjerteakademiet-dev`): kjør bare den andre.
+- *Ny installasjon:* kjør alle tre filene, i rekkefølge.
+- *Prosjekt der de to første er kjørt* (som `hjerteakademiet-dev`): kjør bare den tredje.
+- *Prosjekt der bare den første er kjørt:* kjør den andre og den tredje.
 - Den første filen skal ikke kjøres på nytt (den feiler da med «already exists» og rulles
   tilbake uten skade). Begge veier gir nøyaktig samme databaseskjema; dette er testet ved å
   sammenligne `pg_dump --schema-only`.
@@ -124,6 +126,6 @@ hele filen tilbake.
 - Flere mentorer senere: legg e-posten inn i `mentor_allowlist` med rollen `mentor`.
 
 ## Testing
-- RLS-regler (55 + 43 Muhāsabah-påstander + 15 samtidighetspåstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
+- RLS-regler (55 + 52 Muhāsabah-påstander + 15 samtidighetspåstander, lokal PostgreSQL, kjøres både med og uten automatisk API-tilgang):
   `PGHOST=… PGPORT=… PGUSER=postgres supabase/tests/run.sh`
 - Hele skymodusen gjennom appen: se `supabase/tests/e2e/README.md` (`cloud.e2e.mjs` og `muhasabah.e2e.mjs`).

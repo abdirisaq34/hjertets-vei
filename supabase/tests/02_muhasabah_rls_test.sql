@@ -106,6 +106,29 @@ select t.fails($$select * from public.muhasabah_shares$$, 'gjest har ingen tilga
 select t.fails($$select * from public.muhasabah_mentors()$$, 'gjest kan ikke hente mentorlisten');
 commit;
 
+-- ───────── Samtykkestatus kan ikke hentes for andre gjennom RPC ─────────
+-- Her har elev A samtykke og har delt en ferdig refleksjon med mentoren (e1).
+begin;
+update public.user_state set muhasabah_consent_at = now() where user_id = '00000000-0000-0000-0000-0000000000f2';
+update public.user_state set muhasabah_consent_at = now() where user_id = '00000000-0000-0000-0000-0000000000e1';
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok(not public.muhasabah_has_consent('00000000-0000-0000-0000-0000000000f1'), 'vanlig bruker kan ikke hente en annen elevs samtykkestatus');
+select t.ok(not public.muhasabah_has_consent('00000000-0000-0000-0000-0000000000e1'), 'vanlig bruker kan ikke hente mentorens samtykkestatus');
+select t.ok(public.muhasabah_has_consent(auth.uid()), 'brukeren kan se sin egen samtykkestatus');
+select t.as_user('00000000-0000-0000-0000-0000000000e2');
+select t.ok(not public.muhasabah_has_consent('00000000-0000-0000-0000-0000000000f1'), 'administrator uten deling får ikke samtykkestatus');
+select t.as_user('00000000-0000-0000-0000-0000000000e1');
+select t.ok(public.muhasabah_has_consent('00000000-0000-0000-0000-0000000000f1'), 'mentor med aktiv deling får nødvendig svar');
+select t.ok(not public.muhasabah_has_consent('00000000-0000-0000-0000-0000000000f2'), 'mentor uten deling fra eleven får ikke samtykkestatus');
+select t.ok((select count(*) = 1 from public.muhasabah_entries) and (select count(*) = 1 from public.muhasabah_shares), 'mentordelingen virker som før (ingen rekursjon i reglene)');
+rollback;
+begin;
+select t.as_user('00000000-0000-0000-0000-0000000000f1');
+select t.ok((select count(*) from pg_proc where proname = 'touch_updated_at' and 'search_path=""' = any(proconfig)) = 1, 'touch_updated_at har fast search_path');
+update public.muhasabah_entries set updated_at = '2000-01-01', title = title where id = '40000000-0000-0000-0000-000000000001';
+select t.ok((select updated_at > now() - interval '1 minute' from public.muhasabah_entries where id = '40000000-0000-0000-0000-000000000001'), 'updated_at oppdateres fortsatt');
+rollback;
+
 -- ───────── Direkte tilbaketrekking gjennom API-et (uten muhasabah_withdraw) ─────────
 begin;
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
